@@ -24,7 +24,9 @@ from PyQt6.QtWidgets import (
 from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettings
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
+from core.sys_logger import log_error, read_system_log
 from ui.dialogs import AboutDialog, HelpDialog
+from ui.log_dialog import SystemLogDialog
 from ui.drop_zone import CsvDropZone, PdfDropZone
 from ui.icon import build_app_icon
 from ui.settings_dialog import SettingsDialog
@@ -49,6 +51,7 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._load_settings_into_ui()
         self._apply_font_size()
+        self._refresh_log_badge()
 
     def _create_section(self, title: str) -> tuple[QFrame, QVBoxLayout]:
         """Crée une carte blanche Pure Daylight avec titre accentué."""
@@ -254,6 +257,18 @@ class MainWindow(QMainWindow):
         rep_layout.addWidget(self.report_view)
         root.addWidget(rep_box, stretch=1)
 
+        # Barre inférieure discrète avec indicateur cliquable de journal système
+        status_bar = QHBoxLayout()
+        status_bar.addStretch()
+        self.btn_log_status = QPushButton("Journal : OK  🟢")
+        self.btn_log_status.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_log_status.setToolTip(
+            _fmt_tip("📋 Journal système", "Cliquer pour ouvrir le journal des erreurs et crashs.")
+        )
+        self.btn_log_status.clicked.connect(self._open_log_dialog)
+        status_bar.addWidget(self.btn_log_status)
+        root.addLayout(status_bar)
+
     def _apply_font_size(self) -> None:
         """Applique le thème Pure Daylight et la taille de police configurée."""
         # Feuille de style unifiée Pure Daylight + QToolTip bordure orange
@@ -379,6 +394,8 @@ class MainWindow(QMainWindow):
                 self, "Traitement terminé", f"PDF anonymisé généré avec succès :\n{output_pdf}"
             )
         except Exception as exc:
+            log_error("Échec du traitement PDF", str(exc))
+            self._refresh_log_badge()
             QMessageBox.critical(self, "Erreur de traitement", str(exc))
 
     def _display_report(self, report: AuditReport, roster_count: int) -> None:
@@ -415,6 +432,7 @@ class MainWindow(QMainWindow):
         if dlg.exec():
             self._load_settings_into_ui()
             self._apply_font_size()
+        self._refresh_log_badge()
 
     def _open_help_dialog(self) -> None:
         """Ouvre la fenêtre d'aide rapide."""
@@ -435,3 +453,27 @@ class MainWindow(QMainWindow):
     def dropEvent(self, event: QDropEvent | None) -> None:
         """Délègue le dépôt de fichiers à la zone de dépôt."""
         self.drop_zone.dropEvent(event)
+
+    def _refresh_log_badge(self) -> None:
+        """Met à jour le badge vert/rouge du journal système en bas à droite."""
+        # Lecture de l'état courant du journal système
+        _, has_error = read_system_log()
+        if has_error:
+            self.btn_log_status.setText("Erreur détectée  🔴")
+            self.btn_log_status.setStyleSheet(
+                "QPushButton { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fca5a5;"
+                "border-radius: 8px; padding: 4px 12px; font-weight: 700; font-size: 12px; }"
+                "QPushButton:hover { background-color: #fee2e2; }"
+            )
+        else:
+            self.btn_log_status.setText("Journal : OK  🟢")
+            self.btn_log_status.setStyleSheet(
+                "QPushButton { background-color: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0;"
+                "border-radius: 8px; padding: 4px 12px; font-weight: 700; font-size: 12px; }"
+                "QPushButton:hover { background-color: #dcfce7; }"
+            )
+
+    def _open_log_dialog(self) -> None:
+        """Ouvre le dialogue Journal système et actualise le badge."""
+        SystemLogDialog(self).exec()
+        self._refresh_log_badge()

@@ -5,11 +5,14 @@ import sys
 
 from PyQt6.QtWidgets import QApplication
 
+from core.sys_logger import init_system_logger
 from ui.icon import build_app_icon
 from ui.main_window import MainWindow
 
 
 def main() -> int:
+    # Activation du journal système et faulthandler avant Qt
+    init_system_logger()
     """Initialise l'application Qt et affiche la fenêtre principale."""
     # Création de l'instance principale QApplication avec les arguments système
     app = QApplication(sys.argv)
