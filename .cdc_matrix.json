@@ -80,8 +80,8 @@
     "id": "CDC-11",
     "title": "Zone visuelle dédiée de glisser-déposer pour la liste officielle CSV/TXT",
     "status": "ok",
-    "ver": "v2.6.4",
-    "note": "Compatibilité complète KDE Wayland (text/uri-list différé) et verrouillage du cadre vert une fois chargé"
+    "ver": "v2.6.5",
+    "note": "Survol en pointillés verts (#16a34a) et activation exclusive de la zone directement survolée"
   },
   {
     "id": "CDC-12",

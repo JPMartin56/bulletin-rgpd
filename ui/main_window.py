@@ -5,7 +5,6 @@ from pathlib import Path
 import tempfile
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QDragEnterEvent, QDragLeaveEvent, QDropEvent
 from PyQt6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -546,48 +545,3 @@ class MainWindow(QMainWindow):
         SystemLogDialog(self).exec()
         self._refresh_log_badge()
 
-    def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
-        """Aiguille le survol uniquement vers la zone correspondant à l'extension."""
-        if event is not None and event.mimeData() is not None and event.mimeData().hasUrls():
-            for url in event.mimeData().urls():
-                suffix = Path(url.toLocalFile()).suffix.lower()
-                if suffix == ".pdf":
-                    self.drop_zone.dragEnterEvent(event)
-                    return
-                if suffix in {".csv", ".txt"}:
-                    self.csv_drop_zone.dragEnterEvent(event)
-                    return
-        if event is not None:
-            event.ignore()
-
-    def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
-        """Restaure proprement les zones sans effacer les confirmations vertes."""
-        self.drop_zone.dragLeaveEvent(event)
-        self.csv_drop_zone.dragLeaveEvent(event)
-
-    def dropEvent(self, event: QDropEvent | None) -> None:
-        """Aiguille le dépôt vers PdfDropZone (.pdf) ou CsvDropZone (.csv/.txt)."""
-        if event is None or event.mimeData() is None or not event.mimeData().hasUrls():
-            return
-        for url in event.mimeData().urls():
-            suffix = Path(url.toLocalFile()).suffix.lower()
-            if suffix == ".pdf":
-                self.drop_zone.dropEvent(event)
-                return
-            if suffix in {".csv", ".txt"}:
-                self.csv_drop_zone.dropEvent(event)
-                return
-        event.ignore()
-
-    def _clear_pdf_selection(self) -> None:
-        """Efface les chemins PDF source et sortie."""
-        self.input_edit.clear()
-        self.output_edit.clear()
-
-    def _clear_students_roster(self) -> None:
-        """Efface la liste des élèves."""
-        self.roster_edit.clear()
-
-    def _clear_teachers_roster(self) -> None:
-        """Efface la liste des collègues."""
-        self.teachers_edit.clear()

@@ -104,13 +104,13 @@ class PdfDropZone(QFrame):
         self.setStyleSheet(
             "QFrame#PdfDropZone { background-color: #f8fafc; border: 2px dashed #cbd5e1;"
             "border-radius: 10px; }"
-            "QFrame#PdfDropZone:hover { background-color: #fff7ed; border-color: #fdba74; }"
+            "QFrame#PdfDropZone:hover { background-color: #f0fdf4; border-color: #4ade80; }"
         )
 
     def _set_active_style(self) -> None:
         """Applique le style actif lors du survol d'un PDF."""
         self.setStyleSheet(
-            "QFrame#PdfDropZone { background-color: #fff7ed; border: 2px dashed #e05a2b;"
+            "QFrame#PdfDropZone { background-color: #f0fdf4; border: 2px dashed #16a34a;"
             "border-radius: 10px; }"
         )
 
@@ -266,13 +266,13 @@ class CsvDropZone(QFrame):
         self.setStyleSheet(
             "QFrame#CsvDropZone { background-color: #f8fafc; border: 2px dashed #cbd5e1;"
             "border-radius: 9px; }"
-            "QFrame#CsvDropZone:hover { background-color: #fff7ed; border-color: #fdba74; }"
+            "QFrame#CsvDropZone:hover { background-color: #f0fdf4; border-color: #4ade80; }"
         )
 
     def _set_active_style(self) -> None:
         """Applique le style actif lors du survol d'un CSV/TXT."""
         self.setStyleSheet(
-            "QFrame#CsvDropZone { background-color: #fff7ed; border: 2px dashed #e05a2b;"
+            "QFrame#CsvDropZone { background-color: #f0fdf4; border: 2px dashed #16a34a;"
             "border-radius: 9px; }"
         )
 
