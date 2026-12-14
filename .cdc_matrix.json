@@ -47,5 +47,12 @@
     "status": "ok",
     "ver": "v1.1.1",
     "note": "Icône native Wayland/KDE, en-tête fixe, encadré auteurs propre et pilules cliquables avec infobulles riches"
+  },
+  {
+    "id": "CDC-08",
+    "title": "Dialogue Paramètres généraux à onglets avec réglage de la taille de police (15 px)",
+    "status": "ok",
+    "ver": "v1.2.0",
+    "note": "Implémenté dans ui/settings_dialog.py avec persistance dans config_user.json"
   }
 ]

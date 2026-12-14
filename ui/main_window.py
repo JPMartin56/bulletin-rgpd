@@ -23,6 +23,7 @@ from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettin
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
 from ui.dialogs import AboutDialog, HelpDialog
+from ui.settings_dialog import SettingsDialog
 from ui.icon import build_app_icon
 
 
@@ -38,6 +39,7 @@ class MainWindow(QMainWindow):
         self.resize(1040, 740)
         self._build_ui()
         self._load_settings_into_ui()
+        self._apply_font_size()
 
     # Méthode d'interface : _create_section
     def _create_section(self, title: str) -> tuple[QFrame, QVBoxLayout]:
@@ -340,12 +342,20 @@ class MainWindow(QMainWindow):
         self.report_view.setPlainText("\n".join(lines))
 
     # Méthode d'interface : _save_settings_with_feedback
+    def _apply_font_size(self) -> None:
+        """Applique la taille de police configurée sur toute la fenêtre."""
+        # Mise à jour dynamique de la taille de police en pixels
+        size = self.settings.ui_font_size
+        self.setStyleSheet(f"QWidget {{ font-size: {size}px; }}")
+
     def _save_settings_with_feedback(self) -> None:
-        """Sauvegarde les réglages courants et confirme à l'utilisateur."""
-        # Persistance immédiate des options RGPD dans config_user.json
+        """Ouvre le dialogue Paramètres généraux et applique les changements."""
+        # Synchronisation préalable des cases à cocher courantes
         self._save_ui_into_settings()
-        # Notification modale à l'utilisateur
-        QMessageBox.information(self, "Paramètres", "Préférences enregistrées avec succès.")
+        dlg = SettingsDialog(self.settings, self)
+        if dlg.exec():
+            self._load_settings_into_ui()
+            self._apply_font_size()
 
     # Méthode d'interface : _open_help_dialog
     def _open_help_dialog(self) -> None:
