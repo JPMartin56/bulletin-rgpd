@@ -54,5 +54,12 @@
     "status": "ok",
     "ver": "v1.2.0",
     "note": "Implémenté dans ui/settings_dialog.py avec persistance dans config_user.json"
+  },
+  {
+    "id": "CDC-08",
+    "title": "Dialogue Paramètres généraux à onglets avec réglage de la taille de police (15 px)",
+    "status": "ok",
+    "ver": "v1.2.0",
+    "note": "Implémenté dans ui/settings_dialog.py avec persistance dans config_user.json"
   }
 ]

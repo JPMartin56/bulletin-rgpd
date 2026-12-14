@@ -24,6 +24,7 @@ from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
 from ui.dialogs import AboutDialog, HelpDialog
 from ui.settings_dialog import SettingsDialog
+from ui.settings_dialog import SettingsDialog
 from ui.icon import build_app_icon
 
 
@@ -39,6 +40,7 @@ class MainWindow(QMainWindow):
         self.resize(1040, 740)
         self._build_ui()
         self._load_settings_into_ui()
+        self._apply_font_size()
         self._apply_font_size()
 
     # Méthode d'interface : _create_section

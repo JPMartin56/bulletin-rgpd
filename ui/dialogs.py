@@ -414,3 +414,93 @@ class HelpDialog(QDialog):
         )
         btn_ok.clicked.connect(self.accept)
         layout.addWidget(btn_ok, alignment=Qt.AlignmentFlag.AlignRight)
+        pills_row.addStretch()
+        card_layout.addLayout(pills_row)
+        root.addWidget(card, stretch=1)
+
+        # Pied de dialogue : Copier les infos & Fermer
+        footer = QHBoxLayout()
+        btn_copy = QPushButton("📋 Copier les infos")
+        btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_copy.setStyleSheet(
+            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
+            "border-radius: 8px; padding: 8px 16px; font-weight: 600; font-size: 14px; }"
+            "QPushButton:hover { background-color: #f8fafc; border-color: #94a3b8; }"
+        )
+        btn_copy.clicked.connect(self._copy_info)
+
+        btn_close = QPushButton("✓ Fermer")
+        btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_close.setStyleSheet(
+            "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
+            "border-radius: 8px; padding: 8px 20px; font-weight: 700; font-size: 14px; }"
+            "QPushButton:hover { background-color: #c2410c; }"
+        )
+        btn_close.clicked.connect(self.accept)
+
+        footer.addWidget(btn_copy)
+        footer.addStretch()
+        footer.addWidget(btn_close)
+        root.addLayout(footer)
+
+    def _copy_info(self) -> None:
+        """Copie les métadonnées de version dans le presse-papiers système."""
+        # Formatage des métadonnées techniques complètes
+        info = (
+            f"{APP_NAME} {APP_VERSION} ({APP_RELEASE_DATE})\n"
+            f"Python {platform.python_version()} | PyQt6 {PYQT_VERSION_STR} | "
+            f"PyMuPDF {pymupdf.__version__} | OS {platform.system()}"
+        )
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(info)
+        QMessageBox.information(self, "Copié", "Informations techniques copiées dans le presse-papiers.")
+
+
+class HelpDialog(QDialog):
+    """Dialogue d'aide rapide intégré à l'interface."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        # Fenêtre d'aide rapide avec icône native et police lisible
+        self.setWindowTitle(f"Aide rapide — {APP_NAME} ({APP_VERSION})")
+        self.setWindowIcon(build_app_icon())
+        self.setMinimumSize(680, 460)
+        self.setStyleSheet("QDialog { background-color: #f8fafc; color: #0f172a; }")
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(20, 18, 20, 18)
+        layout.setSpacing(14)
+
+        title = QLabel("❓ Guide rapide d'anonymisation RGPD")
+        title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
+        layout.addWidget(title)
+
+        guide = QPlainTextEdit()
+        guide.setReadOnly(True)
+        guide.setStyleSheet(
+            "background-color: #ffffff; color: #1e293b; border: 1px solid #e2e8f0;"
+            "border-radius: 8px; padding: 12px; font-size: 14px;"
+        )
+        guide.setPlainText(
+            "1. PDF SOURCE & SORTIE\n"
+            "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
+            "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
+            "2. RÈGLES D'ANONYMISATION IRRÉVERSIBLE\n"
+            "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
+            "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
+            "   - Suppression physique de toutes les images (photo élève, logo).\n"
+            "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
+            "3. CONTRÔLE DE COMPLÉTUDE DE CLASSE\n"
+            "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
+            "   Le rapport signale immédiatement les éventuels élèves manquants."
+        )
+        layout.addWidget(guide)
+
+        btn_ok = QPushButton("✓ Compris")
+        btn_ok.setStyleSheet(
+            "background-color: #e05a2b; color: #ffffff; border: none;"
+            "border-radius: 8px; padding: 8px 20px; font-weight: 700; font-size: 14px;"
+        )
+        btn_ok.clicked.connect(self.accept)
+        layout.addWidget(btn_ok, alignment=Qt.AlignmentFlag.AlignRight)
