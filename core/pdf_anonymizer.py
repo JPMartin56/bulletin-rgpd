@@ -5,7 +5,7 @@ import hashlib
 from pathlib import Path
 import re
 
-import fitz
+import pymupdf
 
 from config import AppSettings
 from core.roster import StudentRecord, normalize_text
@@ -40,7 +40,7 @@ def process_bulletins_pdf(
 ) -> AuditReport:
     """Exécute la déduplication, l'audit de classe, la suppression d'images et le caviardage."""
     report = AuditReport(source_file=input_pdf, output_file=output_pdf)
-    doc = fitz.open(str(input_pdf))
+    doc = pymupdf.open(str(input_pdf))
     report.total_pages_initial = len(doc)
 
     # 1. Détection et suppression des bulletins en double via empreinte SHA-256 normalisée
@@ -123,7 +123,7 @@ def _match_students_on_page(
     return matches
 
 
-def _purge_page_images(doc: fitz.Document, page: fitz.Page) -> int:
+def _purge_page_images(doc: pymupdf.Document, page: pymupdf.Page) -> int:
     """Supprime physiquement les objets images référencés sur la page."""
     images = page.get_images(full=True)
     removed = 0
@@ -176,7 +176,7 @@ def _collect_redaction_terms(
 
 
 def _apply_true_redactions(
-    page: fitz.Page, terms: list[str], replacement: str
+    page: pymupdf.Page, terms: list[str], replacement: str
 ) -> int:
     """Applique une véritable suppression des glyphes sous-jacents via PyMuPDF."""
     count = 0
@@ -191,5 +191,5 @@ def _apply_true_redactions(
             )
             count += 1
     if count > 0:
-        page.apply_redactions(images=fitz.PDF_REDACT_IMAGE_REMOVE)
+        page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
     return count

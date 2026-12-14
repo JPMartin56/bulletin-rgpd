@@ -1,4 +1,4 @@
-"""Fenêtre principale PyQt6 moderne de bulletin-rgpd."""
+"""Fenêtre principale PyQt6 native de bulletin-rgpd."""
 
 from pathlib import Path
 
@@ -22,52 +22,44 @@ from PyQt6.QtWidgets import (
 from config import APP_TITLE, APP_VERSION, AppSettings
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
-from ui.theme import MODERN_STYLESHEET
 
 
 class MainWindow(QMainWindow):
-    """Interface principale moderne pour l'anonymisation RGPD de bulletins."""
+    """Interface principale pour configurer et exécuter l'anonymisation RGPD."""
 
     def __init__(self) -> None:
         super().__init__()
         self.settings = AppSettings.load()
         self.setWindowTitle(APP_TITLE)
-        self.resize(1060, 760)
-        self.setStyleSheet(MODERN_STYLESHEET)
+        self.resize(1040, 740)
         self._build_ui()
         self._load_settings_into_ui()
 
-    def _create_card(self, title: str) -> tuple[QFrame, QVBoxLayout]:
-        """Crée un conteneur carte moderne avec titre accentué."""
-        card = QFrame()
-        card.setObjectName("Card")
-        layout = QVBoxLayout(card)
-        layout.setContentsMargins(14, 12, 14, 12)
+    def _create_section(self, title: str) -> tuple[QFrame, QVBoxLayout]:
+        """Crée un panneau structuré natif avec titre en gras."""
+        frame = QFrame()
+        frame.setFrameShape(QFrame.Shape.StyledPanel)
+        layout = QVBoxLayout(frame)
+        layout.setContentsMargins(12, 10, 12, 10)
         layout.setSpacing(8)
         lbl = QLabel(title)
-        lbl.setObjectName("SectionTitle")
+        lbl.setStyleSheet("font-weight: bold; font-size: 13px;")
         layout.addWidget(lbl)
-        return card, layout
+        return frame, layout
 
     def _build_ui(self) -> None:
-        """Construit l'interface moderne basée sur des cartes QSS."""
+        """Construit les widgets avec le thème système natif."""
         central = QWidget()
-        central.setObjectName("CentralWidget")
         self.setCentralWidget(central)
         root = QVBoxLayout(central)
-        root.setContentsMargins(18, 16, 18, 16)
-        root.setSpacing(12)
+        root.setContentsMargins(14, 12, 14, 12)
+        root.setSpacing(10)
 
-        header_title = QLabel(f"🛡️ bulletin-rgpd • {APP_VERSION}")
-        header_title.setObjectName("HeaderTitle")
-        header_sub = QLabel(
-            "Caviardage irréversible PyMuPDF, purge des images et contrôle d'effectif de classe"
-        )
-        header_sub.setObjectName("HeaderSubtitle")
-        root.addWidget(header_title)
-        root.addWidget(header_sub)
+        header = QLabel(f"bulletin-rgpd ({APP_VERSION}) — Anonymisation PDF RGPD")
+        header.setStyleSheet("font-size: 15px; font-weight: bold;")
+        root.addWidget(header)
 
-        file_card, file_layout = self._create_card("1. Fichiers PDF source et destination")
+        file_box, file_layout = self._create_section("1. Fichiers PDF source et destination")
         in_row = QHBoxLayout()
         self.input_edit = QLineEdit()
         self.input_edit.setPlaceholderText("Sélectionnez le PDF multi-pages des bulletins...")
@@ -88,11 +80,11 @@ class MainWindow(QMainWindow):
 
         file_layout.addLayout(in_row)
         file_layout.addLayout(out_row)
-        root.addWidget(file_card)
+        root.addWidget(file_box)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
-        opt_card, opt_layout = self._create_card("2. Règles d'anonymisation & Qualité")
+        opt_box, opt_layout = self._create_section("2. Règles d'anonymisation & Qualité")
         self.chk_keep_first = QCheckBox("Conserver le prénom de l'élève (masquer uniquement le nom)")
         self.chk_student_addr = QCheckBox("Caviarder l'adresse postale de l'élève")
         self.chk_school_info = QCheckBox("Caviarder le nom et l'adresse de l'établissement")
@@ -107,9 +99,9 @@ class MainWindow(QMainWindow):
         opt_layout.addWidget(QLabel("Mots-clés établissement / adresse (1 par ligne) :"))
         self.keywords_edit = QPlainTextEdit()
         opt_layout.addWidget(self.keywords_edit)
-        splitter.addWidget(opt_card)
+        splitter.addWidget(opt_box)
 
-        roster_card, roster_layout = self._create_card("3. Liste officielle de la classe")
+        roster_box, roster_layout = self._create_section("3. Liste officielle de la classe")
         roster_top = QHBoxLayout()
         roster_top.addWidget(QLabel("Collez la liste (NOM Prénom) ou importez un CSV :"))
         btn_csv = QPushButton("Importer CSV...")
@@ -120,19 +112,20 @@ class MainWindow(QMainWindow):
         self.roster_edit = QPlainTextEdit()
         self.roster_edit.setPlaceholderText("DUPONT Camille\nMARTIN Léo\nBERNARD Inès")
         roster_layout.addWidget(self.roster_edit)
-        splitter.addWidget(roster_card)
+        splitter.addWidget(roster_box)
         root.addWidget(splitter, stretch=1)
 
-        self.btn_run = QPushButton("⚡ Anonymiser le PDF et contrôler la classe")
-        self.btn_run.setObjectName("PrimaryButton")
+        self.btn_run = QPushButton("Anonymiser le PDF et contrôler la classe")
+        self.btn_run.setMinimumHeight(38)
+        self.btn_run.setStyleSheet("font-weight: bold;")
         self.btn_run.clicked.connect(self._run_anonymization)
         root.addWidget(self.btn_run)
 
-        rep_card, rep_layout = self._create_card("4. Rapport d'audit RGPD & Contrôle qualité")
+        rep_box, rep_layout = self._create_section("4. Rapport d'audit RGPD & Contrôle qualité")
         self.report_view = QPlainTextEdit()
         self.report_view.setReadOnly(True)
         rep_layout.addWidget(self.report_view)
-        root.addWidget(rep_card, stretch=1)
+        root.addWidget(rep_box, stretch=1)
 
     def _load_settings_into_ui(self) -> None:
         """Synchronise l'interface avec les paramètres sauvegardés."""
