@@ -53,6 +53,7 @@ class PdfDropZone(QFrame):
     def __init__(self, idle_text: str = "Glissez-déposez votre liste de classe (.csv / .txt) ici", loaded_noun: str = "élève(s)", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         # Activation du survol et dépôt de fichiers
+        self._loaded_pdf: Path | None = None
         self.setAcceptDrops(True)
         self.setObjectName("PdfDropZone")
         self._set_idle_style()
@@ -108,15 +109,18 @@ class PdfDropZone(QFrame):
         text_col.addWidget(self.lbl_hint)
         layout.addLayout(text_col, stretch=1)
 
+    def _set_loaded_style(self) -> None:
+        """Applique le style vert de confirmation lorsqu'un PDF est chargé."""
+        self.setStyleSheet(
+            "QFrame#PdfDropZone { background-color: #f0fdf4; border: 2px solid #86efac; border-radius: 10px; }"
+        )
+
     def set_loaded_pdf(self, pdf_path: Path) -> None:
         """Met à jour l'affichage visuel lorsqu'un PDF est chargé."""
-        # Confirmation visuelle immédiate du fichier prêt à traiter
+        self._loaded_pdf = pdf_path
         self.lbl_main.setText(f"📄 PDF chargé : {pdf_path.name}")
         self.lbl_hint.setText(f"Dossier : {pdf_path.parent}")
-        self.setStyleSheet(
-            "QFrame#PdfDropZone { background-color: #f0fdf4; border: 2px solid #86efac;"
-            "border-radius: 10px; }"
-        )
+        self._set_loaded_style()
 
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
         """Allume la zone si le fichier survolé est un PDF, CSV ou TXT."""
@@ -132,18 +136,22 @@ class PdfDropZone(QFrame):
             event.ignore()
 
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
-        """Restaure le style de repos si la souris quitte la zone."""
-        # Retour à l'apparence normale
-        self._set_idle_style()
-        if not self.lbl_main.text().startswith("📄"):
+        """Restaure l'état visuel approprié (vert si PDF chargé, sinon repos)."""
+        if self._loaded_pdf is not None:
+            self._set_loaded_style()
+            self.lbl_main.setText(f"📄 PDF chargé : {self._loaded_pdf.name}")
+        else:
+            self._set_idle_style()
             self.lbl_main.setText("Glissez-déposez votre fichier PDF de bulletins ici")
         if event is not None:
             event.accept()
 
     def dropEvent(self, event: QDropEvent | None) -> None:
         """Émet le chemin de chaque fichier valide déposé."""
-        # Restauration du style et émission du signal pour chaque fichier déposé
-        self._set_idle_style()
+        if self._loaded_pdf is not None:
+            self._set_loaded_style()
+        else:
+            self._set_idle_style()
         if event is None or event.mimeData() is None or not event.mimeData().hasUrls():
             return
         for url in event.mimeData().urls():

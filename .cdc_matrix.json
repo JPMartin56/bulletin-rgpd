@@ -110,5 +110,12 @@
     "status": "ok",
     "ver": "v2.2.0",
     "note": "Implémenté dans ui/drop_zone.py et ui/main_window.py avec compteur de collègues chargés"
+  },
+  {
+    "id": "CDC-16",
+    "title": "Interface compacte sans scroll, persistance visuelle PdfDropZone et dialogue moderne de rapport d'audit",
+    "status": "ok",
+    "ver": "v2.3.0",
+    "note": "Correction style QCheckBox/QScrollBar/PrimaryAction, onglet Mots-clés dans Paramètres et AuditReportDialog"
   }
 ]

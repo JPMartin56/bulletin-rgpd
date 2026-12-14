@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QLineEdit,
+    QPlainTextEdit,
     QPushButton,
     QSpinBox,
     QTabWidget,
@@ -109,6 +110,17 @@ class SettingsDialog(QDialog):
         form_rgpd.addRow("", self.chk_def_dedup)
         tabs.addTab(tab_rgpd, "🔒 Règles RGPD")
 
+        # Onglet 3 : Mots-clés établissement / adresse
+        tab_kw = QWidget()
+        kw_layout = QVBoxLayout(tab_kw)
+        kw_layout.setContentsMargins(18, 16, 18, 16)
+        kw_layout.setSpacing(8)
+        kw_layout.addWidget(QLabel("Mots-clés déclenchant le caviardage de ligne (1 par ligne) :"))
+        self.edit_keywords = QPlainTextEdit()
+        self.edit_keywords.setPlainText("\n".join(self.settings.school_keywords))
+        kw_layout.addWidget(self.edit_keywords)
+        tabs.addTab(tab_kw, "🔑 Mots-clés")
+
         root.addWidget(tabs, stretch=1)
 
         # Barre inférieure : Annuler & Appliquer
@@ -145,5 +157,8 @@ class SettingsDialog(QDialog):
         self.settings.keep_first_name = self.chk_def_first.isChecked()
         self.settings.remove_all_images = self.chk_def_imgs.isChecked()
         self.settings.deduplicate_pages = self.chk_def_dedup.isChecked()
+        self.settings.school_keywords = [
+            ln.strip() for ln in self.edit_keywords.toPlainText().splitlines() if ln.strip()
+        ]
         self.settings.save()
         self.accept()
