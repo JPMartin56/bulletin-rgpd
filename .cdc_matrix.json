@@ -96,5 +96,12 @@
     "status": "ok",
     "ver": "v2.0.0",
     "note": "Implémenté dans ui/template_editor.py avec coordonnées normalisées appliquées à toutes les pages"
+  },
+  {
+    "id": "CDC-14",
+    "title": "Pipeline séquentiel en 5 étapes, prétraitement avant aperçu et visionneuse de preuve RGPD",
+    "status": "ok",
+    "ver": "v2.1.0",
+    "note": "Sections réordonnées (Élèves, Collègues, Établissement, Règles), déduplication par élève 2/3+ et AuditViewerDialog"
   }
 ]
