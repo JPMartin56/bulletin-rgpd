@@ -1,0 +1,44 @@
+[
+  {
+    "id": "CDC-01",
+    "title": "Caviardage définitif des données personnelles (nom, prénom optionnel, adresse)",
+    "status": "ok",
+    "ver": "v1.0.0",
+    "note": "Implémenté via page.add_redact_annot() + apply_redactions() dans core/pdf_anonymizer.py"
+  },
+  {
+    "id": "CDC-02",
+    "title": "Masquage du nom et de l'adresse de l'établissement",
+    "status": "ok",
+    "ver": "v1.0.0",
+    "note": "Détection par mots-clés configurables et expressions régulières postales"
+  },
+  {
+    "id": "CDC-03",
+    "title": "Suppression définitive des images (photo élève, logo établissement)",
+    "status": "ok",
+    "ver": "v1.0.0",
+    "note": "Purge physique des XObjects images et option PDF_REDACT_IMAGE_REMOVE"
+  },
+  {
+    "id": "CDC-04",
+    "title": "Détection et suppression des bulletins en double",
+    "status": "ok",
+    "ver": "v1.0.0",
+    "note": "Empreinte SHA-256 du texte normalisé par page avant export"
+  },
+  {
+    "id": "CDC-05",
+    "title": "Comparaison avec la liste officielle de la classe (CSV ou copier-coller)",
+    "status": "ok",
+    "ver": "v1.0.0",
+    "note": "Alerte détaillée des élèves manquants dans le rapport d'audit"
+  },
+  {
+    "id": "CDC-06",
+    "title": "Portabilité Linux + Windows autonome sans installeur",
+    "status": "ok",
+    "ver": "v1.0.0",
+    "note": "Chemins pathlib agnostiques, mode sys.frozen et script build_windows.bat"
+  }
+]
