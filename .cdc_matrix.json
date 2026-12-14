@@ -75,5 +75,12 @@
     "status": "ok",
     "ver": "v1.4.1",
     "note": "Pure Daylight, DropZone PDF/CSV et infobulles détaillées sur les formats CSV, classe et mots-clés"
+  },
+  {
+    "id": "CDC-11",
+    "title": "Zone visuelle dédiée de glisser-déposer pour la liste officielle CSV/TXT",
+    "status": "ok",
+    "ver": "v1.5.0",
+    "note": "Implémenté via CsvDropZone dans ui/drop_zone.py avec compteur d'élèves chargés"
   }
 ]

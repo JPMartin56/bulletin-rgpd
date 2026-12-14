@@ -25,7 +25,7 @@ from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettin
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
 from ui.dialogs import AboutDialog, HelpDialog
-from ui.drop_zone import PdfDropZone
+from ui.drop_zone import CsvDropZone, PdfDropZone
 from ui.icon import build_app_icon
 from ui.settings_dialog import SettingsDialog
 
@@ -195,6 +195,16 @@ class MainWindow(QMainWindow):
         splitter.addWidget(opt_box)
 
         roster_box, roster_layout = self._create_section("3. Liste officielle de la classe")
+        self.csv_drop_zone = CsvDropZone()
+        self.csv_drop_zone.csv_dropped.connect(self._handle_dropped_file)
+        self.csv_drop_zone.setToolTip(
+            _fmt_tip(
+                "📥 Dépôt direct de liste de classe",
+                "Glissez-déposez un fichier <b>.csv</b> ou <b>.txt</b> ici.<br>"
+                "Formats reconnus : <code>DUPONT;Camille</code>, <code>DUPONT,Camille</code> ou <code>DUPONT Camille</code>.",
+            )
+        )
+        roster_layout.addWidget(self.csv_drop_zone)
         roster_top = QHBoxLayout()
         roster_top.addWidget(QLabel("Collez la liste (NOM Prénom) ou importez un CSV :"))
         btn_csv = QPushButton("📄 Importer CSV...")
@@ -310,6 +320,7 @@ class MainWindow(QMainWindow):
             try:
                 students = load_roster_csv(dropped_path)
                 self.roster_edit.setPlainText("\n".join(s.full_name for s in students))
+                self.csv_drop_zone.set_loaded_csv(dropped_path, len(students))
             except ValueError as err:
                 QMessageBox.warning(self, "Erreur d'import CSV", str(err))
 

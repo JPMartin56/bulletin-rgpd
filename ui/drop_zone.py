@@ -151,3 +151,134 @@ class PdfDropZone(QFrame):
             if dropped.is_file() and dropped.suffix.lower() in {".pdf", ".csv", ".txt"}:
                 self.file_dropped.emit(dropped)
         event.acceptProposedAction()
+
+def build_csv_badge_pixmap(size: int = 44) -> QPixmap:
+    """Dessine une icône document CSV/Tableur nette et multiplateforme via QPainter."""
+    # Canevas transparent haute netteté
+    pixmap = QPixmap(size, size)
+    pixmap.fill(Qt.GlobalColor.transparent)
+
+    painter = QPainter(pixmap)
+    painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+
+    # Feuille blanche avec bordure gris ardoise
+    margin = int(size * 0.12)
+    w = size - 2 * margin
+    h = size - 2 * margin
+    painter.setBrush(QColor("#ffffff"))
+    painter.setPen(QPen(QColor("#cbd5e1"), 2))
+    painter.drawRoundedRect(margin, margin, w, h, 6, 6)
+
+    # Bandeau vert émeraude CSV au centre-bas
+    band_h = int(h * 0.36)
+    band_y = margin + h - band_h - int(h * 0.14)
+    painter.setBrush(QColor("#16a34a"))
+    painter.setPen(Qt.PenStyle.NoPen)
+    painter.drawRoundedRect(margin + 3, band_y, w - 6, band_h, 4, 4)
+
+    # Texte blanc "CSV" centré dans le bandeau
+    painter.setPen(QColor("#ffffff"))
+    font = QFont("Sans", max(7, int(size * 0.18)), QFont.Weight.Bold)
+    painter.setFont(font)
+    painter.drawText(margin + 3, band_y, w - 6, band_h, Qt.AlignmentFlag.AlignCenter, "CSV")
+
+    painter.end()
+    return pixmap
+
+class CsvDropZone(QFrame):
+    """Zone compacte de glisser-déposer dédiée aux listes de classe (.csv / .txt)."""
+
+    # Signal émis lorsqu'un fichier CSV ou TXT valide est déposé
+    csv_dropped = pyqtSignal(Path)
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        # Activation du survol et dépôt de fichiers liste de classe
+        self.setAcceptDrops(True)
+        self.setObjectName("CsvDropZone")
+        self._set_idle_style()
+        self._build_ui()
+
+    def _set_idle_style(self) -> None:
+        """Applique le style repos (bordure pointillée douce)."""
+        self.setStyleSheet(
+            "QFrame#CsvDropZone { background-color: #f8fafc; border: 2px dashed #cbd5e1;"
+            "border-radius: 9px; }"
+            "QFrame#CsvDropZone:hover { background-color: #fff7ed; border-color: #fdba74; }"
+        )
+
+    def _set_active_style(self) -> None:
+        """Applique le style actif lors du survol d'un fichier CSV/TXT."""
+        self.setStyleSheet(
+            "QFrame#CsvDropZone { background-color: #fff7ed; border: 2px dashed #e05a2b;"
+            "border-radius: 9px; }"
+        )
+
+    def _build_ui(self) -> None:
+        """Construit le contenu compact de la zone de dépôt CSV."""
+        layout = QHBoxLayout(self)
+        layout.setContentsMargins(12, 8, 12, 8)
+        layout.setSpacing(10)
+
+        self.icon_label = QLabel()
+        self.icon_label.setPixmap(build_csv_badge_pixmap(42))
+        self.icon_label.setFixedSize(42, 42)
+        self.icon_label.setStyleSheet("background: transparent; border: none;")
+        layout.addWidget(self.icon_label)
+
+        text_col = QVBoxLayout()
+        text_col.setSpacing(2)
+
+        self.lbl_main = QLabel("Glissez-déposez votre liste de classe (.csv / .txt) ici")
+        self.lbl_main.setStyleSheet(
+            "font-weight: 700; font-size: 13px; color: #0f172a; background: transparent; border: none;"
+        )
+
+        self.lbl_hint = QLabel("Séparateurs ; , tabulation ou NOM Prénom (UTF-8 / Latin-1)")
+        self.lbl_hint.setStyleSheet(
+            "font-size: 11px; color: #64748b; background: transparent; border: none;"
+        )
+
+        text_col.addWidget(self.lbl_main)
+        text_col.addWidget(self.lbl_hint)
+        layout.addLayout(text_col, stretch=1)
+
+    def set_loaded_csv(self, csv_path: Path, count: int) -> None:
+        """Affiche la confirmation visuelle du fichier CSV chargé et l'effectif."""
+        self.lbl_main.setText(f"✅ {csv_path.name} ({count} élève(s) chargé(s))")
+        self.lbl_hint.setText("Liste prête pour le contrôle des manquants")
+        self.setStyleSheet(
+            "QFrame#CsvDropZone { background-color: #f0fdf4; border: 2px solid #86efac;"
+            "border-radius: 9px; }"
+        )
+
+    def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
+        """Allume la zone si le fichier survolé est un CSV ou TXT."""
+        if event is not None and event.mimeData() is not None and event.mimeData().hasUrls():
+            for url in event.mimeData().urls():
+                if Path(url.toLocalFile()).suffix.lower() in {".csv", ".txt"}:
+                    self._set_active_style()
+                    self.lbl_main.setText("📥 Relâchez pour importer la liste de classe...")
+                    event.acceptProposedAction()
+                    return
+        if event is not None:
+            event.ignore()
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
+        """Restaure le style repos lorsque le curseur quitte la zone."""
+        self._set_idle_style()
+        if not self.lbl_main.text().startswith("✅"):
+            self.lbl_main.setText("Glissez-déposez votre liste de classe (.csv / .txt) ici")
+        if event is not None:
+            event.accept()
+
+    def dropEvent(self, event: QDropEvent | None) -> None:
+        """Émet le chemin du fichier CSV/TXT déposé."""
+        self._set_idle_style()
+        if event is None or event.mimeData() is None or not event.mimeData().hasUrls():
+            return
+        for url in event.mimeData().urls():
+            dropped = Path(url.toLocalFile())
+            if dropped.is_file() and dropped.suffix.lower() in {".csv", ".txt"}:
+                self.csv_dropped.emit(dropped)
+        event.acceptProposedAction()

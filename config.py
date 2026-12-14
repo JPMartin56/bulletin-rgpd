@@ -12,7 +12,7 @@ import sys
 # CONSTANTES DE VERSIONNING (PIVOT GIT & BACKUP MANAGER)
 # ==============================================================================
 # Version sémantique officielle lue automatiquement par l'analyseur AST
-APP_VERSION = "v1.4.1"
+APP_VERSION = "v1.5.0"
 # Date de release affichée dans le bandeau d'en-tête et le dialogue À propos
 APP_RELEASE_DATE = "14 déc. 2026"
 # Identifiant technique du projet et nom du dossier de configuration

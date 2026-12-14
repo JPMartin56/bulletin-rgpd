@@ -1,4 +1,4 @@
-# `bulletin-rgpd` (v1.4.1)
+# `bulletin-rgpd` (v1.5.0)
 
 Application desktop multiplateforme (**Linux** & **Windows portable**) permettant d'anonymiser conformément au **RGPD** des fichiers PDF multi-pages de bulletins scolaires et de vérifier l'intégralité d'une classe.
 
