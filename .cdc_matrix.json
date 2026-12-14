@@ -68,5 +68,12 @@
     "status": "ok",
     "ver": "v1.3.0",
     "note": "Implémenté dans ui/main_window.py (dragEnterEvent / dropEvent) avec suggestion auto du PDF de sortie"
+  },
+  {
+    "id": "CDC-10",
+    "title": "Refonte Pure Daylight, zone visuelle Drag & Drop avec icône PDF et infobulles riches",
+    "status": "ok",
+    "ver": "v1.4.0",
+    "note": "Implémenté dans ui/drop_zone.py et ui/main_window.py"
   }
 ]
