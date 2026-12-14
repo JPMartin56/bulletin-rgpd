@@ -1,6 +1,6 @@
 @echo off
 setlocal
-echo === Compilation portable Windows de bulletin-rgpd v2.4.0 ===
+echo === Compilation portable Windows de bulletin-rgpd v2.5.0 ===
 python -m pip install --upgrade pip
 python -m pip install -r requirements.txt
 pyinstaller --noconfirm --clean --onefile --windowed --name bulletin-rgpd main.py

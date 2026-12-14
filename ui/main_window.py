@@ -26,13 +26,12 @@ from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettin
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
 from core.sys_logger import log_error, read_system_log
-from ui.audit_report_dialog import AuditReportDialog
+from ui.execution_audit_dialog import ExecutionAuditDialog
 from ui.audit_viewer import AuditViewerDialog
 from ui.dialogs import AboutDialog, HelpDialog
 from ui.drop_zone import CsvDropZone, PdfDropZone
 from ui.icon import build_app_icon, ensure_check_mark_png
 from ui.log_dialog import SystemLogDialog
-from ui.progress_dialog import ProgressExecutionDialog
 from ui.settings_dialog import SettingsDialog
 from ui.template_editor import TemplateEditorDialog
 
@@ -238,6 +237,19 @@ class MainWindow(QMainWindow):
         grid_opts.addWidget(self.chk_student_addr, 3, 0)
         opt_layout.addLayout(grid_opts)
 
+        label_row = QHBoxLayout()
+        label_row.addWidget(QLabel("⬛ Motif de caviardage :"))
+        self.redaction_label_edit = QLineEdit()
+        self.redaction_label_edit.setPlaceholderText("[ANONYMISÉ RGPD]")
+        self.redaction_label_edit.setToolTip(
+            _fmt_tip(
+                "⬛ Texte affiché sur les zones caviardées",
+                "Remplace les chaînes longues détruites dans le PDF (ex. <code>[ANONYMISÉ RGPD]</code>).",
+            )
+        )
+        label_row.addWidget(self.redaction_label_edit, stretch=1)
+        opt_layout.addLayout(label_row)
+
         zone_bar = QHBoxLayout()
         self.btn_zones = QPushButton("🎯 Prétraiter && Définir les zones sur aperçu...")
         self.btn_zones.clicked.connect(self._open_template_editor)
@@ -331,6 +343,7 @@ class MainWindow(QMainWindow):
         self.chk_contacts.setChecked(self.settings.redact_contacts)
         self.chk_student_addr.setChecked(self.settings.redact_student_address)
         self.school_lines_edit.setPlainText("\n".join(self.settings.school_lines))
+        self.redaction_label_edit.setText(self.settings.redaction_label)
         self._refresh_zones_badge()
 
     def _save_ui_into_settings(self) -> None:
@@ -345,6 +358,7 @@ class MainWindow(QMainWindow):
         self.settings.school_lines = [
             line.strip() for line in self.school_lines_edit.toPlainText().splitlines() if line.strip()
         ]
+        self.settings.redaction_label = self.redaction_label_edit.text().strip() or "[ANONYMISÉ RGPD]"
         self.settings.save()
 
     def _apply_pdf_path(self, in_path: Path) -> None:
@@ -430,7 +444,8 @@ class MainWindow(QMainWindow):
             dlg = TemplateEditorDialog(preview_pdf, self.settings.custom_zones, self)
             if dlg.exec():
                 self.settings.custom_zones = dlg.get_zones()
-                self.settings.save()
+                self.settings.redaction_label = self.redaction_label_edit.text().strip() or "[ANONYMISÉ RGPD]"
+        self.settings.save()
                 self._refresh_zones_badge()
 
     def _run_anonymization(self) -> None:
@@ -452,8 +467,8 @@ class MainWindow(QMainWindow):
         teachers = parse_roster_text(self.teachers_edit.toPlainText())
 
         try:
-            prog_dlg = ProgressExecutionDialog(self)
-            report = prog_dlg.run_pipeline(
+            exec_dlg = ExecutionAuditDialog(self)
+            report = exec_dlg.execute_and_display(
                 input_pdf=input_pdf,
                 output_pdf=output_pdf,
                 roster=roster,
@@ -462,7 +477,6 @@ class MainWindow(QMainWindow):
             )
             self._last_report = report
             self._last_roster_count = len(roster)
-            AuditReportDialog(report, len(roster), self).exec()
         except Exception as exc:
             log_error("Échec du traitement PDF", str(exc))
             self._refresh_log_badge()
@@ -473,7 +487,7 @@ class MainWindow(QMainWindow):
         if self._last_report is None:
             QMessageBox.information(self, "Rapport d'audit", "Aucun traitement n'a encore été exécuté.")
             return
-        AuditReportDialog(self._last_report, self._last_roster_count, self).exec()
+        ExecutionAuditDialog(self).show_existing_report(self._last_report, self._last_roster_count)
 
     def _open_audit_viewer(self) -> None:
         """Ouvre la visionneuse de preuve visuelle et textuelle sur le PDF généré."""

@@ -124,5 +124,12 @@
     "status": "ok",
     "ver": "v2.4.0",
     "note": "ProgressExecutionDialog dans ui/progress_dialog.py, coche blanche QCheckBox et nettoyage SettingsDialog"
+  },
+  {
+    "id": "CDC-18",
+    "title": "Vue unifiée Progression temps réel + Rapport d'audit et champ Motif de caviardage",
+    "status": "ok",
+    "ver": "v2.5.0",
+    "note": "ExecutionAuditDialog dans ui/execution_audit_dialog.py et champ Motif de caviardage dans la carte 5"
   }
 ]
