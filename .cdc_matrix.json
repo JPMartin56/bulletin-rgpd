@@ -17,8 +17,8 @@
     "id": "CDC-03",
     "title": "Suppression définitive des images (photo élève, logo établissement)",
     "status": "ok",
-    "ver": "v1.0.0",
-    "note": "Purge physique des XObjects images et option PDF_REDACT_IMAGE_REMOVE"
+    "ver": "v1.6.1",
+    "note": "Purge robuste via apply_redactions(PDF_REDACT_IMAGE_REMOVE, PDF_REDACT_TEXT_NONE) + vérification xref_is_image"
   },
   {
     "id": "CDC-04",

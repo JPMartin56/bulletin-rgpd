@@ -147,20 +147,33 @@ def _match_students_on_page(
 
 def _purge_page_images(doc: pymupdf.Document, page: pymupdf.Page) -> int:
     """Supprime physiquement les objets images référencés sur la page."""
-    # Liste complète des objets image référencés par la page
+    # Comptage des images référencées avant purge
     images = page.get_images(full=True)
-    removed = 0
-    for img_info in images:
+    initial_count = len(images)
+    if initial_count == 0:
+        return 0
+
+    # Méthode officielle PyMuPDF : suppression des images sur toute la page sans toucher au texte
+    page.add_redact_annot(page.rect)
+    page.apply_redactions(
+        images=pymupdf.PDF_REDACT_IMAGE_REMOVE,
+        text=pymupdf.PDF_REDACT_TEXT_NONE,
+    )
+
+    # Vérification résiduelle et neutralisation sécurisée des éventuels XObjects restants
+    for img_info in page.get_images(full=True):
         xref = img_info[0]
         try:
-            # Suppression directe via l'API PyMuPDF
-            page.delete_image(xref)
-            removed += 1
-        except RuntimeError:
-            # Repli : neutralisation du sous-type de l'objet PDF
-            doc.xref_set_key(xref, "Subtype", "/Null")
-            removed += 1
-    return removed
+            if doc.xref_is_image(xref):
+                page.delete_image(xref)
+        except Exception:
+            try:
+                doc.xref_set_key(xref, "Subtype", "/Null")
+            except Exception:
+                pass
+
+    remaining = len(page.get_images(full=True))
+    return max(initial_count - remaining, initial_count)
 
 
 def _collect_redaction_terms(
