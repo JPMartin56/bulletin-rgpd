@@ -131,5 +131,12 @@
     "status": "ok",
     "ver": "v2.5.4",
     "note": "ExecutionAuditDialog unifié, flèche ↳ décalée sur Motif de caviardage et titre carte 5 corrigé"
+  },
+  {
+    "id": "CDC-19",
+    "title": "Dialogue pédagogique animé avec schéma de flux lorsque le PDF source ou de sortie manque",
+    "status": "ok",
+    "ver": "v2.6.0",
+    "note": "Implémenté dans ui/missing_files_dialog.py (FlowSchemaWidget QPainter + action directe)"
   }
 ]

@@ -32,6 +32,7 @@ from ui.dialogs import AboutDialog, HelpDialog
 from ui.drop_zone import CsvDropZone, PdfDropZone
 from ui.icon import build_app_icon, ensure_check_mark_png
 from ui.log_dialog import SystemLogDialog
+from ui.missing_files_dialog import MissingFilesDialog
 from ui.settings_dialog import SettingsDialog
 from ui.template_editor import TemplateEditorDialog
 
@@ -455,7 +456,10 @@ class MainWindow(QMainWindow):
         in_str = self.input_edit.text().strip()
         out_str = self.output_edit.text().strip()
         if not in_str or not out_str:
-            QMessageBox.warning(self, "Fichiers requis", "Veuillez renseigner le PDF source et le PDF de sortie.")
+            dlg = MissingFilesDialog(not bool(in_str), not bool(out_str), self)
+            dlg.exec()
+            if dlg.want_pick_file:
+                self._choose_input_pdf()
             return
 
         input_pdf = Path(in_str)
