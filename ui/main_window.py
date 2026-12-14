@@ -545,3 +545,16 @@ class MainWindow(QMainWindow):
         SystemLogDialog(self).exec()
         self._refresh_log_badge()
 
+
+    def _clear_pdf_selection(self) -> None:
+        """Efface les chemins PDF source et sortie."""
+        self.input_edit.clear()
+        self.output_edit.clear()
+
+    def _clear_students_roster(self) -> None:
+        """Efface la liste des élèves."""
+        self.roster_edit.clear()
+
+    def _clear_teachers_roster(self) -> None:
+        """Efface la liste des collègues."""
+        self.teachers_edit.clear()
