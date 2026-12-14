@@ -1,9 +1,9 @@
 """Boîtes de dialogue modernes (À propos et Aide) pour bulletin-rgpd."""
 
-# Imports standards et PyQt6 pour les dialogues d'information
+# Imports standards et PyQt6 pour les dialogues et interactions pilules
 import platform
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtCore import PYQT_VERSION_STR, QPoint, Qt, QUrl
+from PyQt6.QtGui import QDesktopServices, QGuiApplication
 from PyQt6.QtWidgets import (
     QDialog,
     QFrame,
@@ -12,66 +12,122 @@ from PyQt6.QtWidgets import (
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
+    QSizePolicy,
+    QToolTip,
     QVBoxLayout,
     QWidget,
 )
 import pymupdf
 
 from config import APP_NAME, APP_RELEASE_DATE, APP_VERSION
+from ui.icon import build_app_icon
 
 
-def _make_pill(text: str) -> QLabel:
-    """Crée un badge pilule clair et lisible pour la barre technique."""
-    # Création du label stylisé façon badge pastel clair
-    pill = QLabel(text)
-    pill.setStyleSheet(
-        "background-color: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1;"
-        "border-radius: 6px; padding: 5px 10px; font-weight: 600; font-size: 12px;"
-    )
-    return pill
+class TechPillButton(QPushButton):
+    """Pilule technique cliquable avec infobulle riche (clic gauche / clic droit)."""
+
+    def __init__(
+        self,
+        label: str,
+        title: str,
+        url: str,
+        verify_cmd: str,
+        parent: QWidget | None = None,
+    ) -> None:
+        super().__init__(label, parent)
+        # Stockage des métadonnées d'action et d'infobulle
+        self._title = title
+        self._url = url
+        self._verify_cmd = verify_cmd
+        self.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self.setStyleSheet(
+            "QPushButton { background-color: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1;"
+            "border-radius: 7px; padding: 6px 11px; font-weight: 600; font-size: 12px; }"
+            "QPushButton:hover { background-color: #fff7ed; border-color: #e05a2b; color: #0f172a; }"
+        )
+        # Construction de l'infobulle HTML stylisée (fidèle à image 1)
+        self.setToolTip(
+            f"<div style='padding:4px;'>"
+            f"<b>{self._title}</b><br><br>"
+            f"Clic gauche : site officiel • Clic droit :<br>"
+            f"copier commande terminal<br>"
+            f"<span style='color:#0284c7;'>{self._url}</span>"
+            f"</div>"
+        )
+        self.clicked.connect(self._open_official_site)
+
+    def _open_official_site(self) -> None:
+        """Ouvre l'URL officielle du composant dans le navigateur par défaut."""
+        # Ouverture via QDesktopServices compatible KDE / Windows
+        QDesktopServices.openUrl(QUrl(self._url))
+
+    def mousePressEvent(self, event) -> None:  # type: ignore[override]
+        """Gère le clic droit pour copier la commande de vérification terminal."""
+        # Interception du clic droit pour copier la commande de diagnostic
+        if event is not None and event.button() == Qt.MouseButton.RightButton:
+            clipboard = QGuiApplication.clipboard()
+            if clipboard is not None:
+                clipboard.setText(self._verify_cmd)
+            QToolTip.showText(
+                self.mapToGlobal(QPoint(0, self.height())),
+                f"📋 Commande copiée : {self._verify_cmd}",
+                self,
+            )
+            return
+        super().mousePressEvent(event)
 
 
 class AboutDialog(QDialog):
-    """Dialogue « À propos » inspiré de Git & Backup Manager."""
+    """Dialogue « À propos » fidèle au studio Git & Backup Manager."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        # Configuration de la fenêtre modale avec fond clair harmonisé
+        # Configuration de la fenêtre modale avec icône native et fond clair
         self.setWindowTitle(f"À propos — {APP_NAME} ({APP_VERSION})")
-        self.setMinimumWidth(680)
+        self.setWindowIcon(build_app_icon())
+        self.setMinimumWidth(720)
         self.setStyleSheet(
             "QDialog { background-color: #f1f5f9; color: #0f172a; }"
-            "QLabel { color: #0f172a; }"
+            "QToolTip { background-color: #ffffff; color: #0f172a; "
+            "border: 2px solid #e05a2b; border-radius: 8px; padding: 6px; font-size: 12px; }"
         )
         self._build_ui()
 
     def _build_ui(self) -> None:
-        """Construit l'interface claire structurée en carte blanche."""
+        """Construit l'interface claire avec en-tête fixe et carte blanche."""
         root = QVBoxLayout(self)
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
 
-        # En-tête : icône applicative, titre, pilule version et sous-titre
-        header_row = QHBoxLayout()
+        # Conteneur d'en-tête fixe (ne s'étire jamais au redimensionnement)
+        header_widget = QWidget()
+        header_widget.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        header_row = QHBoxLayout(header_widget)
+        header_row.setContentsMargins(0, 0, 0, 0)
         header_row.setSpacing(14)
 
-        app_icon = QLabel("🛡️")
-        app_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # Icône applicative carrée orange 48x48
+        app_icon = QLabel()
+        app_icon.setPixmap(build_app_icon().pixmap(48, 48))
         app_icon.setFixedSize(48, 48)
-        app_icon.setStyleSheet(
-            "background-color: #e05a2b; color: #ffffff; font-size: 22px;"
-            "border-radius: 10px;"
-        )
-        header_row.addWidget(app_icon)
+        header_row.addWidget(app_icon, alignment=Qt.AlignmentFlag.AlignTop)
 
+        # Colonne titre + pilule version fixe + sous-titre
         title_col = QVBoxLayout()
-        title_col.setSpacing(3)
+        title_col.setContentsMargins(0, 0, 0, 0)
+        title_col.setSpacing(4)
+
         top_line = QHBoxLayout()
+        top_line.setContentsMargins(0, 0, 0, 0)
         top_line.setSpacing(10)
 
         lbl_title = QLabel(APP_NAME)
-        lbl_title.setStyleSheet("font-size: 19px; font-weight: 800; color: #0f172a;")
+        lbl_title.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        lbl_title.setStyleSheet("font-size: 20px; font-weight: 800; color: #0f172a;")
+
         lbl_ver = QLabel(APP_VERSION)
+        lbl_ver.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         lbl_ver.setStyleSheet(
             "background-color: #fff7ed; color: #c2410c; border: 1px solid #fdba74;"
             "border-radius: 10px; padding: 2px 10px; font-weight: 700; font-size: 12px;"
@@ -83,17 +139,19 @@ class AboutDialog(QDialog):
         lbl_sub = QLabel(
             f"📅 Release du {APP_RELEASE_DATE}  •  Studio d'anonymisation RGPD de bulletins"
         )
+        lbl_sub.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         lbl_sub.setStyleSheet("font-size: 12px; color: #475569;")
 
         title_col.addLayout(top_line)
         title_col.addWidget(lbl_sub)
         header_row.addLayout(title_col)
-        root.addLayout(header_row)
+        root.addWidget(header_widget)
 
-        # Carte centrale blanche avec description, auteurs et badges techniques
+        # Carte centrale blanche structurée
         card = QFrame()
+        card.setObjectName("AboutCard")
         card.setStyleSheet(
-            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
+            "QFrame#AboutCard { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
         )
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(18, 16, 18, 16)
@@ -104,13 +162,14 @@ class AboutDialog(QDialog):
             "des bulletins scolaires PDF, purger les images et vérifier la complétude des classes."
         )
         desc.setWordWrap(True)
-        desc.setStyleSheet("font-size: 13px; color: #1e293b; border: none;")
+        desc.setStyleSheet("font-size: 13px; color: #1e293b; background: transparent;")
         card_layout.addWidget(desc)
 
-        # Encadré Auteurs avec bordure gauche accentuée
+        # Encadré Auteurs sans aucune bordure parasite sur les labels internes
         authors_box = QFrame()
+        authors_box.setObjectName("AuthorsBox")
         authors_box.setStyleSheet(
-            "QFrame { background-color: #fdf6f3; border: none; "
+            "QFrame#AuthorsBox { background-color: #fdf6f3; border: none; "
             "border-left: 4px solid #e05a2b; border-radius: 6px; }"
         )
         auth_layout = QVBoxLayout(authors_box)
@@ -118,45 +177,84 @@ class AboutDialog(QDialog):
         auth_layout.setSpacing(6)
 
         auth_title = QLabel("👥 Auteurs :")
-        auth_title.setStyleSheet("font-weight: 700; font-size: 13px; color: #0f172a;")
+        auth_title.setStyleSheet("font-weight: 700; font-size: 13px; color: #0f172a; background: transparent;")
         auth_jp = QLabel("• <b>Jean-Philippe MARTIN</b> <i>(Conception & Direction)</i>")
-        auth_jp.setStyleSheet("font-size: 13px; color: #1e293b;")
+        auth_jp.setStyleSheet("font-size: 13px; color: #1e293b; background: transparent;")
         auth_ai = QLabel("• <b>Gemini — alias « Jarvis »</b> <i>(Google, modèle Gemini 3 Flash)</i>")
-        auth_ai.setStyleSheet("font-size: 13px; color: #1e293b;")
+        auth_ai.setStyleSheet("font-size: 13px; color: #1e293b; background: transparent;")
 
         auth_layout.addWidget(auth_title)
         auth_layout.addWidget(auth_jp)
         auth_layout.addWidget(auth_ai)
         card_layout.addWidget(authors_box)
 
-        # Rangée de pilules d'environnement technique
+        # Rangée de pilules techniques cliquables (sans troncature)
         pills_row = QHBoxLayout()
         pills_row.setSpacing(8)
-        from PyQt6.QtCore import PYQT_VERSION_STR
+        py_ver = platform.python_version()
+        mupdf_ver = pymupdf.__version__
 
-        pills_row.addWidget(_make_pill(f"🐍 Python {platform.python_version()}"))
-        pills_row.addWidget(_make_pill(f"🎨 PyQt6 {PYQT_VERSION_STR}"))
-        pills_row.addWidget(_make_pill(f"📄 PyMuPDF {pymupdf.__version__}"))
-        pills_row.addWidget(_make_pill("🔒 Caviardage RGPD"))
-        pills_row.addWidget(_make_pill("⚖️ Licence GPL v3"))
+        pills_row.addWidget(
+            TechPillButton(
+                f"🐍 Python {py_ver}",
+                f"🐍 Python {py_ver}",
+                "https://python.org",
+                "python3 --version",
+            )
+        )
+        pills_row.addWidget(
+            TechPillButton(
+                f"🎨 PyQt6 {PYQT_VERSION_STR}",
+                f"🎨 PyQt6 {PYQT_VERSION_STR}",
+                "https://riverbankcomputing.com",
+                "python3 -c 'import PyQt6.QtCore as c; print(c.PYQT_VERSION_STR)'",
+            )
+        )
+        pills_row.addWidget(
+            TechPillButton(
+                f"📄 PyMuPDF {mupdf_ver}",
+                f"📄 PyMuPDF {mupdf_ver}",
+                "https://readthedocs.io",
+                "python3 -c 'import pymupdf; print(pymupdf.__doc__)'",
+            )
+        )
+        pills_row.addWidget(
+            TechPillButton(
+                "🔒 RGPD / CNIL",
+                "🔒 Conformité RGPD",
+                "https://cnil.fr",
+                "grep -rn 'apply_redactions' core/",
+            )
+        )
+        pills_row.addWidget(
+            TechPillButton(
+                "⚖️ Licence GPL v3",
+                "⚖️ GNU GPL v3",
+                "https://gnu.org",
+                "git log -n 1 --oneline",
+            )
+        )
         pills_row.addStretch()
         card_layout.addLayout(pills_row)
-
-        root.addWidget(card)
+        root.addWidget(card, stretch=1)
 
         # Pied de dialogue : Copier les infos & Fermer
         footer = QHBoxLayout()
         btn_copy = QPushButton("📋 Copier les infos")
+        btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_copy.setStyleSheet(
-            "background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
-            "border-radius: 8px; padding: 7px 14px; font-weight: 600;"
+            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
+            "border-radius: 8px; padding: 7px 14px; font-weight: 600; }"
+            "QPushButton:hover { background-color: #f8fafc; border-color: #94a3b8; }"
         )
         btn_copy.clicked.connect(self._copy_info)
 
         btn_close = QPushButton("✓ Fermer")
+        btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_close.setStyleSheet(
-            "background-color: #e05a2b; color: #ffffff; border: none;"
-            "border-radius: 8px; padding: 7px 18px; font-weight: 700;"
+            "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
+            "border-radius: 8px; padding: 7px 18px; font-weight: 700; }"
+            "QPushButton:hover { background-color: #c2410c; }"
         )
         btn_close.clicked.connect(self.accept)
 
@@ -167,8 +265,7 @@ class AboutDialog(QDialog):
 
     def _copy_info(self) -> None:
         """Copie les métadonnées de version dans le presse-papiers système."""
-        from PyQt6.QtCore import PYQT_VERSION_STR
-
+        # Formatage propre des informations techniques
         info = (
             f"{APP_NAME} {APP_VERSION} ({APP_RELEASE_DATE})\n"
             f"Python {platform.python_version()} | PyQt6 {PYQT_VERSION_STR} | "
@@ -185,8 +282,9 @@ class HelpDialog(QDialog):
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        # Fenêtre d'aide claire et synthétique
+        # Fenêtre d'aide claire avec icône native
         self.setWindowTitle(f"Aide rapide — {APP_NAME} ({APP_VERSION})")
+        self.setWindowIcon(build_app_icon())
         self.setMinimumSize(620, 420)
         self.setStyleSheet("QDialog { background-color: #f8fafc; color: #0f172a; }")
 

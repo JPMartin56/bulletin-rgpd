@@ -5,6 +5,7 @@ import sys
 
 from PyQt6.QtWidgets import QApplication
 
+from ui.icon import build_app_icon
 from ui.main_window import MainWindow
 
 
@@ -12,6 +13,7 @@ def main() -> int:
     """Initialise l'application Qt et affiche la fenêtre principale."""
     # Création de l'instance principale QApplication avec les arguments système
     app = QApplication(sys.argv)
+    app.setWindowIcon(build_app_icon())
     # Instanciation et affichage de la fenêtre principale de bulletin-rgpd
     window = MainWindow()
     window.show()

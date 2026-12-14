@@ -45,7 +45,7 @@
     "id": "CDC-07",
     "title": "Bandeau d'en-tête avec icônes rapides (⚙️, ❓, ℹ️) et dialogue À propos harmonisé",
     "status": "ok",
-    "ver": "v1.1.0",
-    "note": "Implémenté dans ui/dialogs.py et ui/main_window.py avec copie presse-papiers"
+    "ver": "v1.1.1",
+    "note": "Icône native Wayland/KDE, en-tête fixe, encadré auteurs propre et pilules cliquables avec infobulles riches"
   }
 ]

@@ -23,6 +23,7 @@ from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettin
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
 from ui.dialogs import AboutDialog, HelpDialog
+from ui.icon import build_app_icon
 
 
 class MainWindow(QMainWindow):
@@ -33,6 +34,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.settings = AppSettings.load()
         self.setWindowTitle(APP_TITLE)
+        self.setWindowIcon(build_app_icon())
         self.resize(1040, 740)
         self._build_ui()
         self._load_settings_into_ui()
@@ -64,12 +66,9 @@ class MainWindow(QMainWindow):
         top_bar.setSpacing(12)
 
         # Icône applicative carrée accentuée
-        app_badge = QLabel("🛡️")
-        app_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        app_badge = QLabel()
+        app_badge.setPixmap(build_app_icon().pixmap(42, 42))
         app_badge.setFixedSize(42, 42)
-        app_badge.setStyleSheet(
-            "background-color: #e05a2b; color: #ffffff; font-size: 20px; border-radius: 9px;"
-        )
         top_bar.addWidget(app_badge)
 
         # Titre principal de l'application
