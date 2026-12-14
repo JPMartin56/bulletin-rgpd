@@ -186,6 +186,19 @@ class MainWindow(QMainWindow):
         people_row.addWidget(roster_box, stretch=1)
 
         prof_box, prof_layout = self._create_section("3. Liste des collègues (enseignants)")
+        self.teachers_drop_zone = CsvDropZone(
+            idle_text="Glissez-déposez la liste des collègues (.csv / .txt) ici",
+            loaded_noun="collègue(s)",
+        )
+        self.teachers_drop_zone.csv_dropped.connect(self._handle_dropped_teachers_file)
+        self.teachers_drop_zone.setToolTip(
+            _fmt_tip(
+                "📥 Dépôt direct liste des collègues",
+                "Glissez-déposez un fichier <b>.csv</b> ou <b>.txt</b> contenant les enseignants.<br>"
+                "Formats reconnus : <code>MOREAU;Sophie</code>, <code>MOREAU,Sophie</code> ou <code>MOREAU Sophie</code>.",
+            )
+        )
+        prof_layout.addWidget(self.teachers_drop_zone)
         p_top = QHBoxLayout()
         p_top.addWidget(QLabel("Noms des enseignants à caviarder :"))
         btn_prof_csv = QPushButton("📄 Importer CSV...")
@@ -377,15 +390,20 @@ class MainWindow(QMainWindow):
         if file_path:
             self._handle_dropped_file(Path(file_path))
 
+    def _handle_dropped_teachers_file(self, dropped_path: Path) -> None:
+        """Charge la liste des collègues depuis un fichier CSV ou TXT."""
+        try:
+            teachers = load_roster_csv(dropped_path)
+            self.teachers_edit.setPlainText("\n".join(t.full_name for t in teachers))
+            self.teachers_drop_zone.set_loaded_csv(dropped_path, len(teachers))
+        except ValueError as err:
+            QMessageBox.warning(self, "Erreur d'import CSV", str(err))
+
     def _import_teachers_csv(self) -> None:
         """Importe la liste des collègues depuis un CSV."""
         file_path, _ = QFileDialog.getOpenFileName(self, "Importer la liste des collègues", "", "Fichiers CSV (*.csv *.txt)")
         if file_path:
-            try:
-                teachers = load_roster_csv(Path(file_path))
-                self.teachers_edit.setPlainText("\n".join(t.full_name for t in teachers))
-            except ValueError as err:
-                QMessageBox.warning(self, "Erreur d'import CSV", str(err))
+            self._handle_dropped_teachers_file(Path(file_path))
 
     def _open_template_editor(self) -> None:
         """Exécute le prétraitement automatique puis ouvre l'aperçu pour tracer les zones finales."""

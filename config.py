@@ -11,7 +11,7 @@ import sys
 # ==============================================================================
 # CONSTANTES DE VERSIONNING (PIVOT GIT & BACKUP MANAGER)
 # ==============================================================================
-APP_VERSION = "v2.1.0"
+APP_VERSION = "v2.2.0"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"

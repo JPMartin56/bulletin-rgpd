@@ -103,5 +103,12 @@
     "status": "ok",
     "ver": "v2.1.0",
     "note": "Sections réordonnées (Élèves, Collègues, Établissement, Règles), déduplication par élève 2/3+ et AuditViewerDialog"
+  },
+  {
+    "id": "CDC-15",
+    "title": "Zone dédiée de glisser-déposer CSV/TXT pour la liste des collègues (enseignants)",
+    "status": "ok",
+    "ver": "v2.2.0",
+    "note": "Implémenté dans ui/drop_zone.py et ui/main_window.py avec compteur de collègues chargés"
   }
 ]

@@ -50,7 +50,7 @@ class PdfDropZone(QFrame):
     # Signal émis lorsqu'un fichier valide (.pdf, .csv, .txt) est déposé
     file_dropped = pyqtSignal(Path)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, idle_text: str = "Glissez-déposez votre liste de classe (.csv / .txt) ici", loaded_noun: str = "élève(s)", parent: QWidget | None = None) -> None:
         super().__init__(parent)
         # Activation du survol et dépôt de fichiers
         self.setAcceptDrops(True)
@@ -191,9 +191,10 @@ class CsvDropZone(QFrame):
     # Signal émis lorsqu'un fichier CSV ou TXT valide est déposé
     csv_dropped = pyqtSignal(Path)
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, idle_text: str = "Glissez-déposez votre liste de classe (.csv / .txt) ici", loaded_noun: str = "élève(s)", parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        # Activation du survol et dépôt de fichiers liste de classe
+        self._idle_text = idle_text
+        self._loaded_noun = loaded_noun
         self.setAcceptDrops(True)
         self.setObjectName("CsvDropZone")
         self._set_idle_style()
@@ -229,7 +230,7 @@ class CsvDropZone(QFrame):
         text_col = QVBoxLayout()
         text_col.setSpacing(2)
 
-        self.lbl_main = QLabel("Glissez-déposez votre liste de classe (.csv / .txt) ici")
+        self.lbl_main = QLabel(self._idle_text)
         self.lbl_main.setStyleSheet(
             "font-weight: 700; font-size: 13px; color: #0f172a; background: transparent; border: none;"
         )
@@ -245,7 +246,7 @@ class CsvDropZone(QFrame):
 
     def set_loaded_csv(self, csv_path: Path, count: int) -> None:
         """Affiche la confirmation visuelle du fichier CSV chargé et l'effectif."""
-        self.lbl_main.setText(f"✅ {csv_path.name} ({count} élève(s) chargé(s))")
+        self.lbl_main.setText(f"✅ {csv_path.name} ({count} {self._loaded_noun} chargé(s))")
         self.lbl_hint.setText("Liste prête pour le contrôle des manquants")
         self.setStyleSheet(
             "QFrame#CsvDropZone { background-color: #f0fdf4; border: 2px solid #86efac;"
@@ -268,7 +269,7 @@ class CsvDropZone(QFrame):
         """Restaure le style repos lorsque le curseur quitte la zone."""
         self._set_idle_style()
         if not self.lbl_main.text().startswith("✅"):
-            self.lbl_main.setText("Glissez-déposez votre liste de classe (.csv / .txt) ici")
+            self.lbl_main.setText(self._idle_text)
         if event is not None:
             event.accept()
 
