@@ -117,5 +117,12 @@
     "status": "ok",
     "ver": "v2.3.0",
     "note": "Correction style QCheckBox/QScrollBar/PrimaryAction, onglet Mots-clés dans Paramètres et AuditReportDialog"
+  },
+  {
+    "id": "CDC-17",
+    "title": "Barre de progression temps réel avec validation des 5 étapes et suppression des doublons d'options",
+    "status": "ok",
+    "ver": "v2.4.0",
+    "note": "ProgressExecutionDialog dans ui/progress_dialog.py, coche blanche QCheckBox et nettoyage SettingsDialog"
   }
 ]

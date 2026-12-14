@@ -1,3 +1,4 @@
+from pathlib import Path
 """Génération de l'icône applicative vectorielle pour Wayland, X11 et Windows."""
 
 # Imports PyQt6 pour dessiner l'icône native sans dépendre d'un fichier externe
@@ -29,3 +30,21 @@ def build_app_icon() -> QIcon:
     # Finalisation du rendu et retour de l'objet QIcon
     painter.end()
     return QIcon(pixmap)
+
+def ensure_check_mark_png(target_path: Path) -> Path:
+    """Génère une coche blanche 16x16 sur disque pour le QSS QCheckBox::indicator:checked."""
+    if not target_path.exists():
+        pix = QPixmap(16, 16)
+        pix.fill(Qt.GlobalColor.transparent)
+        p = QPainter(pix)
+        p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pen = p.pen()
+        pen.setColor(QColor("#ffffff"))
+        pen.setWidth(2)
+        p.setPen(pen)
+        p.drawLine(3, 8, 6, 12)
+        p.drawLine(6, 12, 13, 4)
+        p.end()
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        pix.save(str(target_path), "PNG")
+    return target_path

@@ -1,6 +1,7 @@
-"""Moteur de caviardage réel RGPD multi-étapes via PyMuPDF."""
+"""Moteur de caviardage réel RGPD multi-étapes avec progression temps réel."""
 
 # Imports standards et PyMuPDF pour le pipeline séquentiel RGPD
+from collections.abc import Callable
 from dataclasses import dataclass, field
 import hashlib
 from pathlib import Path
@@ -11,13 +12,16 @@ import pymupdf
 from config import AppSettings
 from core.roster import StudentRecord, normalize_text
 
-# Expressions régulières pour adresses, téléphones (FR/intl) et adresses email
+# Expressions régulières pour adresses, téléphones et adresses email
 POSTAL_REGEX = re.compile(r"\b\d{5}\s+[A-ZÀ-Ÿ][A-Za-zÀ-ÿ\s-]{2,}\b")
 ADDRESS_LINE_REGEX = re.compile(
     r"(?i)\b\d{1,4}(?:bis|ter)?\s*,?\s*(?:rue|avenue|av\.|boulevard|bd|allée|place|chemin|impasse|route)\b.*"
 )
 PHONE_REGEX = re.compile(r"(?:\+33|0)\s*[1-9](?:[\s.-]*\d{2}){4}\b")
 EMAIL_REGEX = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
+
+# Type du callback (step_index 1..5, status "running"|"done", percent 0..100, detail)
+ProgressCallback = Callable[[int, str, int, str], None]
 
 @dataclass
 class AuditReport:
@@ -35,6 +39,11 @@ class AuditReport:
     missing_students: list[str] = field(default_factory=list)
     unmatched_pages: list[int] = field(default_factory=list)
 
+def _notify(cb: ProgressCallback | None, step: int, status: str, pct: int, msg: str) -> None:
+    """Émet un événement de progression si un observateur est connecté."""
+    if cb is not None:
+        cb(step, status, pct, msg)
+
 def process_bulletins_pdf(
     input_pdf: Path,
     output_pdf: Path,
@@ -42,14 +51,16 @@ def process_bulletins_pdf(
     settings: AppSettings,
     teachers: list[StudentRecord] | None = None,
     apply_custom_zones: bool = True,
+    progress_cb: ProgressCallback | None = None,
 ) -> AuditReport:
-    """Exécute les 5 étapes de prétraitement RGPD puis les zones sur aperçu."""
+    """Exécute les 5 étapes RGPD avec notification de progression en direct."""
     teacher_list = teachers or []
     report = AuditReport(source_file=input_pdf, output_file=output_pdf)
     doc = pymupdf.open(str(input_pdf))
     report.total_pages_initial = len(doc)
 
     # ÉTAPE 1 : Détection et suppression des pages strictement en double (SHA-256)
+    _notify(progress_cb, 1, "running", 5, "Analyse des empreintes SHA-256 par page...")
     seen_hashes: set[str] = set()
     exact_dup_indices: list[int] = []
     for idx in range(len(doc)):
@@ -64,8 +75,16 @@ def process_bulletins_pdf(
 
     for idx in reversed(exact_dup_indices):
         doc.delete_page(idx)
+    _notify(
+        progress_cb,
+        1,
+        "done",
+        20,
+        f"{len(report.exact_duplicates_removed)} page(s) identique(s) supprimée(s)",
+    )
 
-    # ÉTAPE 2 : Détection et suppression des pages doublons d'un même élève (2e, 3e+...)
+    # ÉTAPE 2 : Détection et suppression des doublons d'un même élève (2e, 3e+...)
+    _notify(progress_cb, 2, "running", 25, "Recherche des bulletins en double par élève...")
     seen_student_keys: set[str] = set()
     student_dup_indices: list[int] = []
     if settings.deduplicate_by_student and roster:
@@ -86,9 +105,22 @@ def process_bulletins_pdf(
         doc.delete_page(idx)
 
     report.total_pages_final = len(doc)
-    found_student_keys: set[str] = set()
+    _notify(
+        progress_cb,
+        2,
+        "done",
+        40,
+        f"{len(report.student_duplicates_removed)} doublon(s) par élève retiré(s) ({report.total_pages_final} p. restantes)",
+    )
 
-    # ÉTAPES 3, 4, 5 & ZONES APERÇU sur chaque page conservée
+    # ÉTAPES 3, 4, 5 sur chaque page conservée
+    found_student_keys: set[str] = set()
+    total_pages = max(1, len(doc))
+
+    _notify(progress_cb, 3, "running", 45, "Caviardage des noms élèves et collègues...")
+    _notify(progress_cb, 4, "running", 45, "Purge physique des photos et logos...")
+    _notify(progress_cb, 5, "running", 45, "Suppression téléphones, emails, établissement et zones...")
+
     for idx in range(len(doc)):
         page = doc[idx]
         raw_text = page.get_text("text")
@@ -103,11 +135,9 @@ def process_bulletins_pdf(
         elif roster:
             report.unmatched_pages.append(idx + 1)
 
-        # ÉTAPE 4 : Suppression physique de toutes les images (photo élève, logos)
         if settings.remove_all_images:
             report.images_removed_count += _purge_page_images(doc, page)
 
-        # ÉTAPES 3 & 5 : Noms élèves/collègues + téléphones, emails, établissement
         terms = _collect_redaction_terms(
             raw_text=raw_text,
             page_students=page_students,
@@ -123,16 +153,28 @@ def process_bulletins_pdf(
             custom_zones=zones,
         )
 
-    # Audit final des élèves manquants par rapport à la liste officielle
+        pct = 45 + int(((idx + 1) / total_pages) * 50)
+        _notify(
+            progress_cb,
+            5,
+            "running",
+            pct,
+            f"Page {idx + 1}/{total_pages} traitée ({report.redactions_applied_count} zones caviardées)...",
+        )
+
+    _notify(progress_cb, 3, "done", 96, f"{len(report.matched_students)} élève(s) et collègues anonymisés")
+    _notify(progress_cb, 4, "done", 97, f"{report.images_removed_count} image(s) purgée(s) définitivement")
+    _notify(progress_cb, 5, "done", 99, f"{report.redactions_applied_count} zone(s) détruite(s) dans le flux PDF")
+
     for student in roster:
         if student.normalized_key not in found_student_keys:
             report.missing_students.append(student.full_name)
 
-    # Effacement des métadonnées et sauvegarde définitive
     doc.set_metadata({})
     output_pdf.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(output_pdf), garbage=4, deflate=True, clean=True)
     doc.close()
+    _notify(progress_cb, 5, "done", 100, "Fichier PDF final enregistré et compressé.")
     return report
 
 def _match_people_on_page(
@@ -188,7 +230,6 @@ def _collect_redaction_terms(
     """Collecte les noms élèves/collègues, téléphones, emails, adresses et établissement."""
     terms: set[str] = set()
 
-    # 3a. Noms (et prénoms optionnels) des élèves
     target_students = page_students if page_students else all_roster
     for student in target_students:
         if student.last_name:
@@ -196,20 +237,17 @@ def _collect_redaction_terms(
         if not settings.keep_first_name and student.first_name:
             terms.update({student.first_name, student.first_name.upper(), student.first_name.title()})
 
-    # 3b. Noms (et prénoms optionnels) des collègues / enseignants
     for teacher in teachers:
         if teacher.last_name:
             terms.update({teacher.last_name, teacher.last_name.upper(), teacher.last_name.title()})
         if not settings.keep_teacher_first_name and teacher.first_name:
             terms.update({teacher.first_name, teacher.first_name.upper(), teacher.first_name.title()})
 
-    # 5a. Lignes exactes de l'établissement renseignées dans la section dédiée
     for school_line in settings.school_lines:
         clean_s = school_line.strip()
         if len(clean_s) >= 2:
             terms.add(clean_s)
 
-    # 5b. Téléphones, emails, adresses et mots-clés établissement détectés sur la page
     if settings.redact_contacts:
         for phone in PHONE_REGEX.findall(raw_text):
             terms.add(phone.strip())

@@ -22,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettings
+from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettings, get_config_file_path
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
 from core.sys_logger import log_error, read_system_log
@@ -30,8 +30,9 @@ from ui.audit_report_dialog import AuditReportDialog
 from ui.audit_viewer import AuditViewerDialog
 from ui.dialogs import AboutDialog, HelpDialog
 from ui.drop_zone import CsvDropZone, PdfDropZone
-from ui.icon import build_app_icon
+from ui.icon import build_app_icon, ensure_check_mark_png
 from ui.log_dialog import SystemLogDialog
+from ui.progress_dialog import ProgressExecutionDialog
 from ui.settings_dialog import SettingsDialog
 from ui.template_editor import TemplateEditorDialog
 
@@ -217,7 +218,7 @@ class MainWindow(QMainWindow):
         school_layout.addWidget(self.school_lines_edit)
         bottom_cards.addWidget(school_box, stretch=1)
 
-        opt_box, opt_layout = self._create_section("5. Règles d'anonymisation & Aperçu")
+        opt_box, opt_layout = self._create_section("5. Règles d'anonymisation && Aperçu")
         grid_opts = QGridLayout()
         grid_opts.setSpacing(6)
         self.chk_deduplicate = QCheckBox("Pages identiques en double")
@@ -225,7 +226,7 @@ class MainWindow(QMainWindow):
         self.chk_keep_first = QCheckBox("Garder prénom des élèves")
         self.chk_keep_prof_first = QCheckBox("Garder prénom des collègues")
         self.chk_remove_images = QCheckBox("Supprimer images (photo, logo)")
-        self.chk_contacts = QCheckBox("Caviarder tél., emails & étab.")
+        self.chk_contacts = QCheckBox("Caviarder tél., emails && étab.")
         self.chk_student_addr = QCheckBox("Caviarder adresse des élèves")
 
         grid_opts.addWidget(self.chk_deduplicate, 0, 0)
@@ -238,7 +239,7 @@ class MainWindow(QMainWindow):
         opt_layout.addLayout(grid_opts)
 
         zone_bar = QHBoxLayout()
-        self.btn_zones = QPushButton("🎯 Prétraiter & Définir les zones sur aperçu...")
+        self.btn_zones = QPushButton("🎯 Prétraiter && Définir les zones sur aperçu...")
         self.btn_zones.clicked.connect(self._open_template_editor)
         self.lbl_zones_count = QLabel("0 zone(s)")
         self.lbl_zones_count.setStyleSheet(
@@ -287,6 +288,8 @@ class MainWindow(QMainWindow):
     def _apply_font_size(self) -> None:
         """Applique Pure Daylight avec ascenseurs, cases à cocher et bouton principal blindés."""
         sz = self.settings.ui_font_size
+        check_png = ensure_check_mark_png(get_config_file_path().parent / 'check_white.png')
+        check_url = check_png.as_posix()
         self.setStyleSheet(
             f"QMainWindow, QWidget#CentralRoot {{ background-color: #f1f5f9; color: #0f172a; font-size: {sz}px; }}"
             f"QLabel, QCheckBox, QLineEdit, QPlainTextEdit {{ font-size: {sz}px; color: #0f172a; }}"
@@ -299,7 +302,7 @@ class MainWindow(QMainWindow):
             "QCheckBox::indicator { width: 17px; height: 17px; border-radius: 4px; "
             "border: 2px solid #94a3b8; background-color: #ffffff; }"
             "QCheckBox::indicator:hover { border-color: #e05a2b; }"
-            "QCheckBox::indicator:checked { background-color: #e05a2b; border-color: #e05a2b; }"
+            "QCheckBox::indicator:checked { background-color: #e05a2b; border-color: #e05a2b; image: url(" + check_url + "); }"
             "QScrollBar:vertical { background: #f1f5f9; width: 10px; border-radius: 5px; margin: 2px; }"
             "QScrollBar::handle:vertical { background: #cbd5e1; min-height: 24px; border-radius: 5px; }"
             "QScrollBar::handle:vertical:hover { background: #94a3b8; }"
@@ -449,13 +452,13 @@ class MainWindow(QMainWindow):
         teachers = parse_roster_text(self.teachers_edit.toPlainText())
 
         try:
-            report = process_bulletins_pdf(
+            prog_dlg = ProgressExecutionDialog(self)
+            report = prog_dlg.run_pipeline(
                 input_pdf=input_pdf,
                 output_pdf=output_pdf,
                 roster=roster,
                 settings=self.settings,
                 teachers=teachers,
-                apply_custom_zones=True,
             )
             self._last_report = report
             self._last_roster_count = len(roster)
