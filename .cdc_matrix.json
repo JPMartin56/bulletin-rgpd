@@ -82,5 +82,12 @@
     "status": "ok",
     "ver": "v1.5.0",
     "note": "Implémenté via CsvDropZone dans ui/drop_zone.py avec compteur d'élèves chargés"
+  },
+  {
+    "id": "CDC-12",
+    "title": "Journal système multiplateforme avec faulthandler et indicateur visuel bas de fenêtre",
+    "status": "ok",
+    "ver": "v1.6.0",
+    "note": "Implémenté dans core/sys_logger.py et ui/log_dialog.py (badge Journal : OK / Erreur détectée)"
   }
 ]
