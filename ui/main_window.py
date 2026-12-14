@@ -19,9 +19,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from config import APP_TITLE, APP_VERSION, AppSettings
+from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettings
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
+from ui.dialogs import AboutDialog, HelpDialog
 
 
 class MainWindow(QMainWindow):
@@ -58,9 +59,75 @@ class MainWindow(QMainWindow):
         root.setContentsMargins(14, 12, 14, 12)
         root.setSpacing(10)
 
-        header = QLabel(f"bulletin-rgpd ({APP_VERSION}) — Anonymisation PDF RGPD")
-        header.setStyleSheet("font-size: 15px; font-weight: bold;")
-        root.addWidget(header)
+        # Bandeau d'en-tête harmonisé avec Git & Backup Manager
+        top_bar = QHBoxLayout()
+        top_bar.setSpacing(12)
+
+        # Icône applicative carrée accentuée
+        app_badge = QLabel("🛡️")
+        app_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        app_badge.setFixedSize(42, 42)
+        app_badge.setStyleSheet(
+            "background-color: #e05a2b; color: #ffffff; font-size: 20px; border-radius: 9px;"
+        )
+        top_bar.addWidget(app_badge)
+
+        # Titre principal de l'application
+        lbl_app = QLabel(APP_NAME)
+        lbl_app.setStyleSheet("font-size: 18px; font-weight: 800;")
+        top_bar.addWidget(lbl_app)
+        top_bar.addStretch()
+
+        # Capsule version + date de release
+        ver_card = QFrame()
+        ver_card.setStyleSheet(
+            "QFrame { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; }"
+        )
+        ver_layout = QVBoxLayout(ver_card)
+        ver_layout.setContentsMargins(14, 4, 14, 4)
+        ver_layout.setSpacing(0)
+        lbl_v = QLabel(APP_VERSION)
+        lbl_v.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl_v.setStyleSheet("font-weight: 800; font-size: 12px; color: #0f172a; border: none;")
+        lbl_d = QLabel(APP_RELEASE_DATE)
+        lbl_d.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl_d.setStyleSheet("font-size: 11px; color: #64748b; border: none;")
+        ver_layout.addWidget(lbl_v)
+        ver_layout.addWidget(lbl_d)
+        top_bar.addWidget(ver_card)
+
+        # Boutons icônes rapides : Paramètres, Aide, À propos
+        btn_style = (
+            "QPushButton { background-color: #ffffff; border: 1px solid #cbd5e1;"
+            "border-radius: 9px; font-size: 16px; padding: 6px 12px; }"
+            "QPushButton:hover { background-color: #f1f5f9; border-color: #94a3b8; }"
+        )
+        btn_cfg = QPushButton("⚙️")
+        btn_cfg.setToolTip("Sauvegarder immédiatement les paramètres")
+        btn_cfg.setStyleSheet(btn_style + "color: #64748b;")
+        btn_cfg.clicked.connect(self._save_settings_with_feedback)
+
+        btn_help = QPushButton("❓")
+        btn_help.setToolTip("Guide d'utilisation rapide")
+        btn_help.setStyleSheet(btn_style + "color: #dc2626; font-weight: bold;")
+        btn_help.clicked.connect(self._open_help_dialog)
+
+        btn_about = QPushButton("ℹ️")
+        btn_about.setToolTip("À propos de bulletin-rgpd")
+        btn_about.setStyleSheet(btn_style + "color: #0284c7;")
+        btn_about.clicked.connect(self._open_about_dialog)
+
+        top_bar.addWidget(btn_cfg)
+        top_bar.addWidget(btn_help)
+        top_bar.addWidget(btn_about)
+        root.addLayout(top_bar)
+
+        # Sous-titre descriptif sous le bandeau d'en-tête
+        sub_lbl = QLabel(
+            "Outil visuel pour caviarder définitivement les bulletins scolaires PDF et vérifier la complétude des classes."
+        )
+        sub_lbl.setStyleSheet("color: #475569; font-size: 12px; margin-bottom: 2px;")
+        root.addWidget(sub_lbl)
 
         file_box, file_layout = self._create_section("1. Fichiers PDF source et destination")
         in_row = QHBoxLayout()
@@ -272,3 +339,23 @@ class MainWindow(QMainWindow):
             lines.append("ℹ️ Aucune liste de classe fournie (contrôle des manquants ignoré).")
 
         self.report_view.setPlainText("\n".join(lines))
+
+    # Méthode d'interface : _save_settings_with_feedback
+    def _save_settings_with_feedback(self) -> None:
+        """Sauvegarde les réglages courants et confirme à l'utilisateur."""
+        # Persistance immédiate des options RGPD dans config_user.json
+        self._save_ui_into_settings()
+        # Notification modale à l'utilisateur
+        QMessageBox.information(self, "Paramètres", "Préférences enregistrées avec succès.")
+
+    # Méthode d'interface : _open_help_dialog
+    def _open_help_dialog(self) -> None:
+        """Ouvre la fenêtre d'aide rapide."""
+        # Affichage modal du guide d'utilisation
+        HelpDialog(self).exec()
+
+    # Méthode d'interface : _open_about_dialog
+    def _open_about_dialog(self) -> None:
+        """Ouvre la boîte de dialogue À propos harmonisée."""
+        # Affichage modal des informations de version et auteurs
+        AboutDialog(self).exec()

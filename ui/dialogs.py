@@ -1,0 +1,228 @@
+"""Boîtes de dialogue modernes (À propos et Aide) pour bulletin-rgpd."""
+
+# Imports standards et PyQt6 pour les dialogues d'information
+import platform
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QGuiApplication
+from PyQt6.QtWidgets import (
+    QDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QMessageBox,
+    QPlainTextEdit,
+    QPushButton,
+    QVBoxLayout,
+    QWidget,
+)
+import pymupdf
+
+from config import APP_NAME, APP_RELEASE_DATE, APP_VERSION
+
+
+def _make_pill(text: str) -> QLabel:
+    """Crée un badge pilule clair et lisible pour la barre technique."""
+    # Création du label stylisé façon badge pastel clair
+    pill = QLabel(text)
+    pill.setStyleSheet(
+        "background-color: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1;"
+        "border-radius: 6px; padding: 5px 10px; font-weight: 600; font-size: 12px;"
+    )
+    return pill
+
+
+class AboutDialog(QDialog):
+    """Dialogue « À propos » inspiré de Git & Backup Manager."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        # Configuration de la fenêtre modale avec fond clair harmonisé
+        self.setWindowTitle(f"À propos — {APP_NAME} ({APP_VERSION})")
+        self.setMinimumWidth(680)
+        self.setStyleSheet(
+            "QDialog { background-color: #f1f5f9; color: #0f172a; }"
+            "QLabel { color: #0f172a; }"
+        )
+        self._build_ui()
+
+    def _build_ui(self) -> None:
+        """Construit l'interface claire structurée en carte blanche."""
+        root = QVBoxLayout(self)
+        root.setContentsMargins(20, 18, 20, 18)
+        root.setSpacing(14)
+
+        # En-tête : icône applicative, titre, pilule version et sous-titre
+        header_row = QHBoxLayout()
+        header_row.setSpacing(14)
+
+        app_icon = QLabel("🛡️")
+        app_icon.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        app_icon.setFixedSize(48, 48)
+        app_icon.setStyleSheet(
+            "background-color: #e05a2b; color: #ffffff; font-size: 22px;"
+            "border-radius: 10px;"
+        )
+        header_row.addWidget(app_icon)
+
+        title_col = QVBoxLayout()
+        title_col.setSpacing(3)
+        top_line = QHBoxLayout()
+        top_line.setSpacing(10)
+
+        lbl_title = QLabel(APP_NAME)
+        lbl_title.setStyleSheet("font-size: 19px; font-weight: 800; color: #0f172a;")
+        lbl_ver = QLabel(APP_VERSION)
+        lbl_ver.setStyleSheet(
+            "background-color: #fff7ed; color: #c2410c; border: 1px solid #fdba74;"
+            "border-radius: 10px; padding: 2px 10px; font-weight: 700; font-size: 12px;"
+        )
+        top_line.addWidget(lbl_title)
+        top_line.addWidget(lbl_ver)
+        top_line.addStretch()
+
+        lbl_sub = QLabel(
+            f"📅 Release du {APP_RELEASE_DATE}  •  Studio d'anonymisation RGPD de bulletins"
+        )
+        lbl_sub.setStyleSheet("font-size: 12px; color: #475569;")
+
+        title_col.addLayout(top_line)
+        title_col.addWidget(lbl_sub)
+        header_row.addLayout(title_col)
+        root.addLayout(header_row)
+
+        # Carte centrale blanche avec description, auteurs et badges techniques
+        card = QFrame()
+        card.setStyleSheet(
+            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
+        )
+        card_layout = QVBoxLayout(card)
+        card_layout.setContentsMargins(18, 16, 18, 16)
+        card_layout.setSpacing(14)
+
+        desc = QLabel(
+            "Outil visuel multiplateforme pour caviarder définitivement les données personnelles "
+            "des bulletins scolaires PDF, purger les images et vérifier la complétude des classes."
+        )
+        desc.setWordWrap(True)
+        desc.setStyleSheet("font-size: 13px; color: #1e293b; border: none;")
+        card_layout.addWidget(desc)
+
+        # Encadré Auteurs avec bordure gauche accentuée
+        authors_box = QFrame()
+        authors_box.setStyleSheet(
+            "QFrame { background-color: #fdf6f3; border: none; "
+            "border-left: 4px solid #e05a2b; border-radius: 6px; }"
+        )
+        auth_layout = QVBoxLayout(authors_box)
+        auth_layout.setContentsMargins(14, 10, 14, 10)
+        auth_layout.setSpacing(6)
+
+        auth_title = QLabel("👥 Auteurs :")
+        auth_title.setStyleSheet("font-weight: 700; font-size: 13px; color: #0f172a;")
+        auth_jp = QLabel("• <b>Jean-Philippe MARTIN</b> <i>(Conception & Direction)</i>")
+        auth_jp.setStyleSheet("font-size: 13px; color: #1e293b;")
+        auth_ai = QLabel("• <b>Gemini — alias « Jarvis »</b> <i>(Google, modèle Gemini 3 Flash)</i>")
+        auth_ai.setStyleSheet("font-size: 13px; color: #1e293b;")
+
+        auth_layout.addWidget(auth_title)
+        auth_layout.addWidget(auth_jp)
+        auth_layout.addWidget(auth_ai)
+        card_layout.addWidget(authors_box)
+
+        # Rangée de pilules d'environnement technique
+        pills_row = QHBoxLayout()
+        pills_row.setSpacing(8)
+        from PyQt6.QtCore import PYQT_VERSION_STR
+
+        pills_row.addWidget(_make_pill(f"🐍 Python {platform.python_version()}"))
+        pills_row.addWidget(_make_pill(f"🎨 PyQt6 {PYQT_VERSION_STR}"))
+        pills_row.addWidget(_make_pill(f"📄 PyMuPDF {pymupdf.__version__}"))
+        pills_row.addWidget(_make_pill("🔒 Caviardage RGPD"))
+        pills_row.addWidget(_make_pill("⚖️ Licence GPL v3"))
+        pills_row.addStretch()
+        card_layout.addLayout(pills_row)
+
+        root.addWidget(card)
+
+        # Pied de dialogue : Copier les infos & Fermer
+        footer = QHBoxLayout()
+        btn_copy = QPushButton("📋 Copier les infos")
+        btn_copy.setStyleSheet(
+            "background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
+            "border-radius: 8px; padding: 7px 14px; font-weight: 600;"
+        )
+        btn_copy.clicked.connect(self._copy_info)
+
+        btn_close = QPushButton("✓ Fermer")
+        btn_close.setStyleSheet(
+            "background-color: #e05a2b; color: #ffffff; border: none;"
+            "border-radius: 8px; padding: 7px 18px; font-weight: 700;"
+        )
+        btn_close.clicked.connect(self.accept)
+
+        footer.addWidget(btn_copy)
+        footer.addStretch()
+        footer.addWidget(btn_close)
+        root.addLayout(footer)
+
+    def _copy_info(self) -> None:
+        """Copie les métadonnées de version dans le presse-papiers système."""
+        from PyQt6.QtCore import PYQT_VERSION_STR
+
+        info = (
+            f"{APP_NAME} {APP_VERSION} ({APP_RELEASE_DATE})\n"
+            f"Python {platform.python_version()} | PyQt6 {PYQT_VERSION_STR} | "
+            f"PyMuPDF {pymupdf.__version__} | OS {platform.system()}"
+        )
+        clipboard = QGuiApplication.clipboard()
+        if clipboard is not None:
+            clipboard.setText(info)
+        QMessageBox.information(self, "Copié", "Informations techniques copiées dans le presse-papiers.")
+
+
+class HelpDialog(QDialog):
+    """Dialogue d'aide rapide intégré à l'interface."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        # Fenêtre d'aide claire et synthétique
+        self.setWindowTitle(f"Aide rapide — {APP_NAME} ({APP_VERSION})")
+        self.setMinimumSize(620, 420)
+        self.setStyleSheet("QDialog { background-color: #f8fafc; color: #0f172a; }")
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(18, 16, 18, 16)
+        layout.setSpacing(12)
+
+        title = QLabel("❓ Guide rapide d'anonymisation RGPD")
+        title.setStyleSheet("font-size: 16px; font-weight: 800; color: #0f172a;")
+        layout.addWidget(title)
+
+        guide = QPlainTextEdit()
+        guide.setReadOnly(True)
+        guide.setStyleSheet(
+            "background-color: #ffffff; color: #1e293b; border: 1px solid #e2e8f0;"
+            "border-radius: 8px; padding: 10px; font-size: 13px;"
+        )
+        guide.setPlainText(
+            "1. PDF SOURCE & SORTIE\n"
+            "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
+            "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
+            "2. RÈGLES D'ANONYMISATION IRRÉVERSIBLE\n"
+            "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
+            "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
+            "   - Suppression physique de toutes les images (photo élève, logo).\n"
+            "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
+            "3. CONTRÔLE DE COMPLÉTUDE DE CLASSE\n"
+            "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
+            "   Le rapport signale immédiatement les éventuels élèves manquants."
+        )
+        layout.addWidget(guide)
+
+        btn_ok = QPushButton("✓ Compris")
+        btn_ok.setStyleSheet(
+            "background-color: #e05a2b; color: #ffffff; border: none;"
+            "border-radius: 8px; padding: 7px 18px; font-weight: 700;"
+        )
+        btn_ok.clicked.connect(self.accept)
+        layout.addWidget(btn_ok, alignment=Qt.AlignmentFlag.AlignRight)

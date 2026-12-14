@@ -6,7 +6,8 @@ from pathlib import Path
 import sys
 
 # Version sémantique pivot lue par Git & Backup Manager
-APP_VERSION = "v1.0.0"
+APP_VERSION = "v1.1.0"
+APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
 

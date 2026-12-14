@@ -40,5 +40,12 @@
     "status": "ok",
     "ver": "v1.0.0",
     "note": "Chemins pathlib agnostiques, mode sys.frozen et script build_windows.bat"
+  },
+  {
+    "id": "CDC-07",
+    "title": "Bandeau d'en-tête avec icônes rapides (⚙️, ❓, ℹ️) et dialogue À propos harmonisé",
+    "status": "ok",
+    "ver": "v1.1.0",
+    "note": "Implémenté dans ui/dialogs.py et ui/main_window.py avec copie presse-papiers"
   }
 ]
