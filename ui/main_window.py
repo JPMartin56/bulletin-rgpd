@@ -637,3 +637,186 @@ class MainWindow(QMainWindow):
     def dropEvent(self, event: QDropEvent | None) -> None:
         """Délègue le dépôt de fichiers à la zone de dépôt."""
         self.drop_zone.dropEvent(event)
+        rep_layout.addWidget(self.report_view)
+        root.addWidget(rep_box, stretch=1)
+
+    def _apply_font_size(self) -> None:
+        """Applique le thème Pure Daylight et la taille de police configurée."""
+        # Feuille de style unifiée Pure Daylight + QToolTip bordure orange
+        sz = self.settings.ui_font_size
+        self.setStyleSheet(
+            f"QMainWindow, QWidget#CentralRoot {{ background-color: #f1f5f9; color: #0f172a; font-size: {sz}px; }}"
+            f"QWidget {{ font-size: {sz}px; }}"
+            "QFrame#WhiteCard { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
+            "QFrame#VerCapsule { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; }"
+            "QLineEdit, QPlainTextEdit { background-color: #f8fafc; color: #0f172a; "
+            "border: 1px solid #cbd5e1; border-radius: 7px; padding: 6px 8px; }"
+            "QLineEdit:focus, QPlainTextEdit:focus { background-color: #ffffff; border: 1px solid #e05a2b; }"
+            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; "
+            "border-radius: 8px; padding: 6px 13px; font-weight: 600; }"
+            "QPushButton:hover { background-color: #fff7ed; border-color: #fdba74; color: #0f172a; }"
+            "QPushButton#IconBtn { font-size: 16px; padding: 6px 12px; border-radius: 9px; }"
+            "QPushButton#PrimaryAction { background-color: #e05a2b; color: #ffffff; border: none; "
+            "border-radius: 9px; font-weight: 800; padding: 9px 18px; }"
+            "QPushButton#PrimaryAction:hover { background-color: #c2410c; }"
+            "QToolTip { background-color: #ffffff; color: #0f172a; border: 2px solid #e05a2b; "
+            "border-radius: 8px; padding: 6px; font-size: 13px; }"
+        )
+
+    def _load_settings_into_ui(self) -> None:
+        """Synchronise l'interface avec les paramètres sauvegardés."""
+        # Chargement des préférences booléennes et mots-clés
+        self.chk_keep_first.setChecked(self.settings.keep_first_name)
+        self.chk_student_addr.setChecked(self.settings.redact_student_address)
+        self.chk_school_info.setChecked(self.settings.redact_school_info)
+        self.chk_remove_images.setChecked(self.settings.remove_all_images)
+        self.chk_deduplicate.setChecked(self.settings.deduplicate_pages)
+        self.keywords_edit.setPlainText("\n".join(self.settings.school_keywords))
+
+    def _save_ui_into_settings(self) -> None:
+        """Enregistre les options choisies par l'utilisateur."""
+        # Persistance des réglages dans config_user.json
+        self.settings.keep_first_name = self.chk_keep_first.isChecked()
+        self.settings.redact_student_address = self.chk_student_addr.isChecked()
+        self.settings.redact_school_info = self.chk_school_info.isChecked()
+        self.settings.remove_all_images = self.chk_remove_images.isChecked()
+        self.settings.deduplicate_pages = self.chk_deduplicate.isChecked()
+        self.settings.school_keywords = [
+            line.strip()
+            for line in self.keywords_edit.toPlainText().splitlines()
+            if line.strip()
+        ]
+        self.settings.save()
+
+    def _apply_pdf_path(self, in_path: Path) -> None:
+        """Met à jour les champs source/sortie et l'état visuel de la drop zone."""
+        # Mise à jour de la source et suggestion automatique du fichier *_RGPD.pdf
+        self.input_edit.setText(str(in_path))
+        suggested = in_path.with_name(f"{in_path.stem}_RGPD.pdf")
+        self.output_edit.setText(str(suggested))
+        self.drop_zone.set_loaded_pdf(in_path)
+
+    def _handle_dropped_file(self, dropped_path: Path) -> None:
+        """Traite un fichier PDF, CSV ou TXT déposé sur la zone ou la fenêtre."""
+        # Aiguillage selon l'extension du fichier déposé
+        suffix = dropped_path.suffix.lower()
+        if suffix == ".pdf":
+            self._apply_pdf_path(dropped_path)
+        elif suffix in {".csv", ".txt"}:
+            try:
+                students = load_roster_csv(dropped_path)
+                self.roster_edit.setPlainText("\n".join(s.full_name for s in students))
+            except ValueError as err:
+                QMessageBox.warning(self, "Erreur d'import CSV", str(err))
+
+    def _choose_input_pdf(self) -> None:
+        """Ouvre une boîte de dialogue pour sélectionner le PDF source."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Choisir le PDF des bulletins", "", "Fichiers PDF (*.pdf)"
+        )
+        if file_path:
+            self._apply_pdf_path(Path(file_path))
+
+    def _choose_output_pdf(self) -> None:
+        """Ouvre une boîte de dialogue pour définir le PDF de sortie."""
+        file_path, _ = QFileDialog.getSaveFileName(
+            self, "Enregistrer le PDF anonymisé", "", "Fichiers PDF (*.pdf)"
+        )
+        if file_path:
+            self.output_edit.setText(file_path)
+
+    def _import_csv_roster(self) -> None:
+        """Charge une liste d'élèves depuis un fichier CSV."""
+        file_path, _ = QFileDialog.getOpenFileName(
+            self, "Importer la liste de classe (CSV)", "", "Fichiers CSV (*.csv *.txt)"
+        )
+        if file_path:
+            self._handle_dropped_file(Path(file_path))
+
+    def _run_anonymization(self) -> None:
+        """Lance le traitement complet et affiche le rapport d'audit."""
+        in_str = self.input_edit.text().strip()
+        out_str = self.output_edit.text().strip()
+        if not in_str or not out_str:
+            QMessageBox.warning(
+                self, "Fichiers requis", "Veuillez renseigner le PDF source et le PDF de sortie."
+            )
+            return
+
+        input_pdf = Path(in_str)
+        output_pdf = Path(out_str)
+        if not input_pdf.exists():
+            QMessageBox.critical(self, "Fichier introuvable", f"Introuvable : {input_pdf}")
+            return
+
+        self._save_ui_into_settings()
+        roster = parse_roster_text(self.roster_edit.toPlainText())
+
+        try:
+            report = process_bulletins_pdf(
+                input_pdf=input_pdf,
+                output_pdf=output_pdf,
+                roster=roster,
+                settings=self.settings,
+            )
+            self._display_report(report, len(roster))
+            QMessageBox.information(
+                self, "Traitement terminé", f"PDF anonymisé généré avec succès :\n{output_pdf}"
+            )
+        except Exception as exc:
+            QMessageBox.critical(self, "Erreur de traitement", str(exc))
+
+    def _display_report(self, report: AuditReport, roster_count: int) -> None:
+        """Formate et affiche le bilan de caviardage et de contrôle qualité."""
+        lines = [
+            f"✅ Fichier généré : {report.output_file}",
+            f"📄 Pages initiales : {report.total_pages_initial} -> Pages finales : {report.total_pages_final}",
+            f"♻️ Doublons supprimés : {len(report.duplicate_pages_removed)} (pages {report.duplicate_pages_removed or 'aucune'})",
+            f"🖼️ Images supprimées définitivement : {report.images_removed_count}",
+            f"⬛ Zones caviardées (suppression glyphes) : {report.redactions_applied_count}",
+            "",
+        ]
+        if roster_count > 0:
+            lines.append(
+                f"📋 Contrôle liste de classe : {len(report.matched_students)}/{roster_count} élèves trouvés"
+            )
+            if report.missing_students:
+                lines.append("⚠️ ÉLÈVES MANQUANTS DANS LE PDF :")
+                for missing in report.missing_students:
+                    lines.append(f"   - {missing}")
+            else:
+                lines.append("🎉 Aucun élève manquant : la classe est complète.")
+            if report.unmatched_pages:
+                lines.append(f"ℹ️ Pages sans correspondance dans la liste : {report.unmatched_pages}")
+        else:
+            lines.append("ℹ️ Aucune liste de classe fournie (contrôle des manquants ignoré).")
+
+        self.report_view.setPlainText("\n".join(lines))
+
+    def _save_settings_with_feedback(self) -> None:
+        """Ouvre le dialogue Paramètres généraux et applique les changements."""
+        self._save_ui_into_settings()
+        dlg = SettingsDialog(self.settings, self)
+        if dlg.exec():
+            self._load_settings_into_ui()
+            self._apply_font_size()
+
+    def _open_help_dialog(self) -> None:
+        """Ouvre la fenêtre d'aide rapide."""
+        HelpDialog(self).exec()
+
+    def _open_about_dialog(self) -> None:
+        """Ouvre la boîte de dialogue À propos harmonisée."""
+        AboutDialog(self).exec()
+
+    def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
+        """Délègue le survol de fichiers à la zone de dépôt."""
+        self.drop_zone.dragEnterEvent(event)
+
+    def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
+        """Délègue la sortie de survol à la zone de dépôt."""
+        self.drop_zone.dragLeaveEvent(event)
+
+    def dropEvent(self, event: QDropEvent | None) -> None:
+        """Délègue le dépôt de fichiers à la zone de dépôt."""
+        self.drop_zone.dropEvent(event)
