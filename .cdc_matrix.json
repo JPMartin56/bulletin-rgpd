@@ -80,8 +80,8 @@
     "id": "CDC-11",
     "title": "Zone visuelle dédiée de glisser-déposer pour la liste officielle CSV/TXT",
     "status": "ok",
-    "ver": "v1.5.0",
-    "note": "Implémenté via CsvDropZone dans ui/drop_zone.py avec compteur d'élèves chargés"
+    "ver": "v2.6.1",
+    "note": "Isolation stricte du survol PDF vs CSV/TXT pour préserver les cadres verts de confirmation"
   },
   {
     "id": "CDC-12",

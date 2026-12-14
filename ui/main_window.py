@@ -545,13 +545,34 @@ class MainWindow(QMainWindow):
         self._refresh_log_badge()
 
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
-        """Délègue le survol de fichiers à la zone de dépôt."""
-        self.drop_zone.dragEnterEvent(event)
+        """Aiguille le survol uniquement vers la zone correspondant à l'extension."""
+        if event is not None and event.mimeData() is not None and event.mimeData().hasUrls():
+            for url in event.mimeData().urls():
+                suffix = Path(url.toLocalFile()).suffix.lower()
+                if suffix == ".pdf":
+                    self.drop_zone.dragEnterEvent(event)
+                    return
+                if suffix in {".csv", ".txt"}:
+                    self.csv_drop_zone.dragEnterEvent(event)
+                    return
+        if event is not None:
+            event.ignore()
 
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
-        """Délègue la sortie de survol à la zone de dépôt."""
+        """Restaure proprement les zones sans effacer les confirmations vertes."""
         self.drop_zone.dragLeaveEvent(event)
+        self.csv_drop_zone.dragLeaveEvent(event)
 
     def dropEvent(self, event: QDropEvent | None) -> None:
-        """Délègue le dépôt de fichiers à la zone de dépôt."""
-        self.drop_zone.dropEvent(event)
+        """Aiguille le dépôt vers PdfDropZone (.pdf) ou CsvDropZone (.csv/.txt)."""
+        if event is None or event.mimeData() is None or not event.mimeData().hasUrls():
+            return
+        for url in event.mimeData().urls():
+            suffix = Path(url.toLocalFile()).suffix.lower()
+            if suffix == ".pdf":
+                self.drop_zone.dropEvent(event)
+                return
+            if suffix in {".csv", ".txt"}:
+                self.csv_drop_zone.dropEvent(event)
+                return
+        event.ignore()
