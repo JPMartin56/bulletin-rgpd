@@ -200,15 +200,27 @@ class PdfDropZone(QFrame):
             self.lbl_main.setText("Glissez-déposez votre fichier PDF de bulletins ici")
 
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
-        """Ne réagit qu'aux fichiers .pdf (ignore totalement .csv/.txt)."""
-        if event is not None:
-            for p in _extract_dropped_paths(event.mimeData()):
-                if p.suffix.lower() == ".pdf":
-                    self._set_active_style()
-                    self.lbl_main.setText("📥 Relâchez pour charger le PDF...")
-                    event.acceptProposedAction()
-                    return
-            event.ignore()
+        """Accepte le survol PDF (compatible KDE Wayland où l'URL arrive au drop)."""
+        if event is None or event.mimeData() is None:
+            return
+        paths = _extract_dropped_paths(event.mimeData())
+        if paths:
+            if not any(p.suffix.lower() == ".pdf" for p in paths):
+                event.ignore()
+                return
+            if self._loaded_pdf is None:
+                self._set_active_style()
+                self.lbl_main.setText("📥 Relâchez pour charger le PDF...")
+            event.acceptProposedAction()
+            return
+        # Cas Wayland : mimeData sans URL avant le relâchement
+        if event.mimeData().hasUrls() or event.mimeData().hasFormat("text/uri-list"):
+            if self._loaded_pdf is None:
+                self._set_active_style()
+                self.lbl_main.setText("📥 Relâchez votre fichier PDF ici...")
+            event.acceptProposedAction()
+            return
+        event.ignore()
 
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
         """Restaure l'état précédent sans jamais perdre le vert."""
@@ -351,15 +363,26 @@ class CsvDropZone(QFrame):
             self.lbl_main.setText(self._idle_text)
 
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
-        """Ne réagit qu'aux fichiers .csv et .txt."""
-        if event is not None:
-            for p in _extract_dropped_paths(event.mimeData()):
-                if p.suffix.lower() in {".csv", ".txt"}:
-                    self._set_active_style()
-                    self.lbl_main.setText("📥 Relâchez pour importer la liste...")
-                    event.acceptProposedAction()
-                    return
-            event.ignore()
+        """Accepte le survol CSV/TXT (compatible KDE Wayland où l'URL arrive au drop)."""
+        if event is None or event.mimeData() is None:
+            return
+        paths = _extract_dropped_paths(event.mimeData())
+        if paths:
+            if not any(p.suffix.lower() in {".csv", ".txt"} for p in paths):
+                event.ignore()
+                return
+            if self._loaded_info is None:
+                self._set_active_style()
+                self.lbl_main.setText("📥 Relâchez pour importer la liste...")
+            event.acceptProposedAction()
+            return
+        if event.mimeData().hasUrls() or event.mimeData().hasFormat("text/uri-list"):
+            if self._loaded_info is None:
+                self._set_active_style()
+                self.lbl_main.setText("📥 Relâchez votre liste CSV/TXT ici...")
+            event.acceptProposedAction()
+            return
+        event.ignore()
 
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
         """Restaure l'état précédent sans perdre le vert."""

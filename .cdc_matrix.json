@@ -80,8 +80,8 @@
     "id": "CDC-11",
     "title": "Zone visuelle dédiée de glisser-déposer pour la liste officielle CSV/TXT",
     "status": "ok",
-    "ver": "v2.6.3",
-    "note": "Zones Drag & Drop autonomes (Wayland/X11/Windows) sans interception globale parente"
+    "ver": "v2.6.4",
+    "note": "Compatibilité complète KDE Wayland (text/uri-list différé) et verrouillage du cadre vert une fois chargé"
   },
   {
     "id": "CDC-12",
