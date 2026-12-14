@@ -27,6 +27,7 @@ from core.roster import load_roster_csv, parse_roster_text
 class MainWindow(QMainWindow):
     """Interface principale pour configurer et exécuter l'anonymisation RGPD."""
 
+    # Méthode d'interface : __init__
     def __init__(self) -> None:
         super().__init__()
         self.settings = AppSettings.load()
@@ -35,6 +36,7 @@ class MainWindow(QMainWindow):
         self._build_ui()
         self._load_settings_into_ui()
 
+    # Méthode d'interface : _create_section
     def _create_section(self, title: str) -> tuple[QFrame, QVBoxLayout]:
         """Crée un panneau structuré natif avec titre en gras."""
         frame = QFrame()
@@ -47,6 +49,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(lbl)
         return frame, layout
 
+    # Méthode d'interface : _build_ui
     def _build_ui(self) -> None:
         """Construit les widgets avec le thème système natif."""
         central = QWidget()
@@ -85,10 +88,15 @@ class MainWindow(QMainWindow):
         splitter = QSplitter(Qt.Orientation.Horizontal)
 
         opt_box, opt_layout = self._create_section("2. Règles d'anonymisation & Qualité")
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_keep_first = QCheckBox("Conserver le prénom de l'élève (masquer uniquement le nom)")
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_student_addr = QCheckBox("Caviarder l'adresse postale de l'élève")
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_school_info = QCheckBox("Caviarder le nom et l'adresse de l'établissement")
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_remove_images = QCheckBox("Supprimer définitivement toutes les images (photo, logo)")
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_deduplicate = QCheckBox("Détecter et supprimer les bulletins en double")
 
         opt_layout.addWidget(self.chk_keep_first)
@@ -127,15 +135,22 @@ class MainWindow(QMainWindow):
         rep_layout.addWidget(self.report_view)
         root.addWidget(rep_box, stretch=1)
 
+    # Méthode d'interface : _load_settings_into_ui
     def _load_settings_into_ui(self) -> None:
         """Synchronise l'interface avec les paramètres sauvegardés."""
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_keep_first.setChecked(self.settings.keep_first_name)
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_student_addr.setChecked(self.settings.redact_student_address)
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_school_info.setChecked(self.settings.redact_school_info)
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_remove_images.setChecked(self.settings.remove_all_images)
+        # Case à cocher d'option RGPD / contrôle qualité
         self.chk_deduplicate.setChecked(self.settings.deduplicate_pages)
         self.keywords_edit.setPlainText("\n".join(self.settings.school_keywords))
 
+    # Méthode d'interface : _save_ui_into_settings
     def _save_ui_into_settings(self) -> None:
         """Enregistre les options choisies par l'utilisateur."""
         self.settings.keep_first_name = self.chk_keep_first.isChecked()
@@ -150,6 +165,7 @@ class MainWindow(QMainWindow):
         ]
         self.settings.save()
 
+    # Méthode d'interface : _choose_input_pdf
     def _choose_input_pdf(self) -> None:
         """Ouvre une boîte de dialogue pour sélectionner le PDF source."""
         file_path, _ = QFileDialog.getOpenFileName(
@@ -162,6 +178,7 @@ class MainWindow(QMainWindow):
                 suggested = in_path.with_name(f"{in_path.stem}_RGPD.pdf")
                 self.output_edit.setText(str(suggested))
 
+    # Méthode d'interface : _choose_output_pdf
     def _choose_output_pdf(self) -> None:
         """Ouvre une boîte de dialogue pour définir le PDF de sortie."""
         file_path, _ = QFileDialog.getSaveFileName(
@@ -170,6 +187,7 @@ class MainWindow(QMainWindow):
         if file_path:
             self.output_edit.setText(file_path)
 
+    # Méthode d'interface : _import_csv_roster
     def _import_csv_roster(self) -> None:
         """Charge une liste d'élèves depuis un fichier CSV."""
         file_path, _ = QFileDialog.getOpenFileName(
@@ -182,13 +200,16 @@ class MainWindow(QMainWindow):
             formatted = "\n".join(s.full_name for s in students)
             self.roster_edit.setPlainText(formatted)
         except ValueError as err:
+            # Notification modale à l'utilisateur
             QMessageBox.warning(self, "Erreur d'import CSV", str(err))
 
+    # Méthode d'interface : _run_anonymization
     def _run_anonymization(self) -> None:
         """Lance le traitement complet et affiche le rapport d'audit."""
         in_str = self.input_edit.text().strip()
         out_str = self.output_edit.text().strip()
         if not in_str or not out_str:
+            # Notification modale à l'utilisateur
             QMessageBox.warning(
                 self, "Fichiers requis", "Veuillez renseigner le PDF source et le PDF de sortie."
             )
@@ -197,6 +218,7 @@ class MainWindow(QMainWindow):
         input_pdf = Path(in_str)
         output_pdf = Path(out_str)
         if not input_pdf.exists():
+            # Notification modale à l'utilisateur
             QMessageBox.critical(self, "Fichier introuvable", f"Introuvable : {input_pdf}")
             return
 
@@ -211,14 +233,17 @@ class MainWindow(QMainWindow):
                 settings=self.settings,
             )
             self._display_report(report, len(roster))
+            # Notification modale à l'utilisateur
             QMessageBox.information(
                 self,
                 "Traitement terminé",
                 f"PDF anonymisé généré avec succès :\n{output_pdf}",
             )
         except Exception as exc:
+            # Notification modale à l'utilisateur
             QMessageBox.critical(self, "Erreur de traitement", str(exc))
 
+    # Méthode d'interface : _display_report
     def _display_report(self, report: AuditReport, roster_count: int) -> None:
         """Formate et affiche le bilan de caviardage et de contrôle qualité."""
         lines = [
