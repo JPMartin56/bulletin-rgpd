@@ -131,6 +131,7 @@ class MainWindow(QMainWindow):
         file_box, file_layout = self._create_section("1. Fichiers PDF source et destination")
         self.drop_zone = PdfDropZone()
         self.drop_zone.file_dropped.connect(self._handle_dropped_file)
+        self.drop_zone.cleared.connect(self._clear_pdf_selection)
         file_layout.addWidget(self.drop_zone)
 
         paths_grid = QHBoxLayout()
@@ -159,6 +160,7 @@ class MainWindow(QMainWindow):
         roster_box, roster_layout = self._create_section("2. Liste officielle des élèves de la classe")
         self.csv_drop_zone = CsvDropZone()
         self.csv_drop_zone.csv_dropped.connect(self._handle_dropped_file)
+        self.csv_drop_zone.cleared.connect(self._clear_students_roster)
         roster_layout.addWidget(self.csv_drop_zone)
 
         r_top = QHBoxLayout()
@@ -181,6 +183,7 @@ class MainWindow(QMainWindow):
             loaded_noun="collègue(s)",
         )
         self.teachers_drop_zone.csv_dropped.connect(self._handle_dropped_teachers_file)
+        self.teachers_drop_zone.cleared.connect(self._clear_teachers_roster)
         prof_layout.addWidget(self.teachers_drop_zone)
 
         p_top = QHBoxLayout()
@@ -576,3 +579,16 @@ class MainWindow(QMainWindow):
                 self.csv_drop_zone.dropEvent(event)
                 return
         event.ignore()
+
+    def _clear_pdf_selection(self) -> None:
+        """Efface les chemins PDF source et sortie."""
+        self.input_edit.clear()
+        self.output_edit.clear()
+
+    def _clear_students_roster(self) -> None:
+        """Efface la liste des élèves."""
+        self.roster_edit.clear()
+
+    def _clear_teachers_roster(self) -> None:
+        """Efface la liste des collègues."""
+        self.teachers_edit.clear()

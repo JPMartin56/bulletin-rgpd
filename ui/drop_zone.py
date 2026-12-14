@@ -4,7 +4,7 @@
 from pathlib import Path
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDropEvent, QFont, QPainter, QPen, QPixmap
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
 def build_pdf_badge_pixmap(size: int = 54) -> QPixmap:
     """Dessine une icône document PDF nette et multiplateforme via QPainter."""
@@ -72,6 +72,7 @@ class PdfDropZone(QFrame):
     """Carte interactive dédiée exclusivement aux fichiers PDF."""
 
     file_dropped = pyqtSignal(Path)
+    cleared = pyqtSignal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -131,13 +132,46 @@ class PdfDropZone(QFrame):
         text_col.addWidget(self.lbl_main)
         text_col.addWidget(self.lbl_hint)
         layout.addLayout(text_col, stretch=1)
+        self.btn_clear = QPushButton("✕")
+        self.btn_clear.setFixedSize(26, 26)
+        self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear.setToolTip("Effacer la liste chargée")
+        self.btn_clear.setVisible(False)
+        self.btn_clear.setStyleSheet(
+            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
+            "border-radius: 13px; font-weight: 800; padding: 0px; }"
+            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
+        )
+        self.btn_clear.clicked.connect(self.clear)
+        layout.addWidget(self.btn_clear)
+        self.btn_clear = QPushButton("✕")
+        self.btn_clear.setFixedSize(28, 28)
+        self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear.setToolTip("Retirer le fichier PDF sélectionné")
+        self.btn_clear.setVisible(False)
+        self.btn_clear.setStyleSheet(
+            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
+            "border-radius: 14px; font-weight: 800; padding: 0px; }"
+            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
+        )
+        self.btn_clear.clicked.connect(self.clear)
+        layout.addWidget(self.btn_clear)
 
     def set_loaded_pdf(self, pdf_path: Path) -> None:
         """Enregistre et affiche le PDF chargé en vert."""
         self._loaded_pdf = pdf_path
         self.lbl_main.setText(f"📄 PDF chargé : {pdf_path.name}")
         self.lbl_hint.setText(f"Dossier : {pdf_path.parent}")
+        self.btn_clear.setVisible(True)
         self._set_loaded_style()
+
+    def clear(self) -> None:
+        """Réinitialise la zone PDF à l'état vide."""
+        self._loaded_pdf = None
+        self.lbl_hint.setText("Format accepté : document PDF multi-pages (.pdf)")
+        self.btn_clear.setVisible(False)
+        self._restore_state()
+        self.cleared.emit()
 
     def _restore_state(self) -> None:
         """Restaure l'apparence exacte (vert si PDF chargé, sinon repos)."""
@@ -183,6 +217,7 @@ class CsvDropZone(QFrame):
     """Zone compacte dédiée exclusivement aux listes (.csv / .txt)."""
 
     csv_dropped = pyqtSignal(Path)
+    cleared = pyqtSignal()
 
     def __init__(
         self,
@@ -249,13 +284,46 @@ class CsvDropZone(QFrame):
         text_col.addWidget(self.lbl_main)
         text_col.addWidget(self.lbl_hint)
         layout.addLayout(text_col, stretch=1)
+        self.btn_clear = QPushButton("✕")
+        self.btn_clear.setFixedSize(26, 26)
+        self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear.setToolTip("Effacer la liste chargée")
+        self.btn_clear.setVisible(False)
+        self.btn_clear.setStyleSheet(
+            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
+            "border-radius: 13px; font-weight: 800; padding: 0px; }"
+            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
+        )
+        self.btn_clear.clicked.connect(self.clear)
+        layout.addWidget(self.btn_clear)
+        self.btn_clear = QPushButton("✕")
+        self.btn_clear.setFixedSize(28, 28)
+        self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear.setToolTip("Retirer le fichier PDF sélectionné")
+        self.btn_clear.setVisible(False)
+        self.btn_clear.setStyleSheet(
+            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
+            "border-radius: 14px; font-weight: 800; padding: 0px; }"
+            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
+        )
+        self.btn_clear.clicked.connect(self.clear)
+        layout.addWidget(self.btn_clear)
 
     def set_loaded_csv(self, csv_path: Path, count: int) -> None:
         """Enregistre et affiche la liste chargée en vert."""
         self._loaded_info = (csv_path, count)
         self.lbl_main.setText(f"✅ {csv_path.name} ({count} {self._loaded_noun} chargé(s))")
-        self.lbl_hint.setText("Liste prête pour le traitement")
+        self.lbl_hint.setText("Liste prête (glissez un autre CSV pour remplacer ou cliquez ✕)")
+        self.btn_clear.setVisible(True)
         self._set_loaded_style()
+
+    def clear(self) -> None:
+        """Réinitialise la zone CSV à l'état vide."""
+        self._loaded_info = None
+        self.lbl_hint.setText("Séparateurs ; , tabulation ou NOM Prénom (UTF-8 / Latin-1)")
+        self.btn_clear.setVisible(False)
+        self._restore_state()
+        self.cleared.emit()
 
     def _restore_state(self) -> None:
         """Restaure l'état précédent (vert si liste chargée, sinon repos)."""

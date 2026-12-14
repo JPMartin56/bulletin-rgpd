@@ -80,8 +80,8 @@
     "id": "CDC-11",
     "title": "Zone visuelle dédiée de glisser-déposer pour la liste officielle CSV/TXT",
     "status": "ok",
-    "ver": "v2.6.1",
-    "note": "Isolation stricte du survol PDF vs CSV/TXT pour préserver les cadres verts de confirmation"
+    "ver": "v2.6.2",
+    "note": "Zones Drag & Drop PDF et CSV avec remplacement direct et bouton ✕ d'effacement rapide"
   },
   {
     "id": "CDC-12",
