@@ -1,17 +1,27 @@
-"""Éditeur visuel sur page type pour sélectionner à la souris les zones à caviarder."""
+"""Éditeur visuel multi-formes (Rectangle, Cercle, Polygone, Gomme, Suppression)."""
 
-# Imports standards et PyQt6/PyMuPDF pour le rendu et le dessin de zones
+# Imports standards et PyQt6/PyMuPDF pour le dessin interactif de formes RGPD
+import math
 from pathlib import Path
 from PyQt6.QtCore import QPoint, QRect, Qt
-from PyQt6.QtGui import QColor, QImage, QMouseEvent, QPainter, QPen, QPixmap
+from PyQt6.QtGui import (
+    QColor,
+    QImage,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPen,
+    QPixmap,
+    QPolygon,
+)
 from PyQt6.QtWidgets import (
+    QButtonGroup,
     QDialog,
-    QFrame,
     QHBoxLayout,
     QLabel,
-    QMessageBox,
     QPushButton,
     QScrollArea,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
@@ -21,99 +31,259 @@ from config import APP_VERSION
 from ui.icon import build_app_icon
 
 class PageCanvas(QLabel):
-    """Zone d'affichage d'une page PDF permettant de tracer des rectangles de caviardage."""
+    """Canevas interactif supportant Rectangle, Cercle, Polygone, Gomme et Suppression."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        # Liste des zones normalisées [x0, y0, x1, y1] entre 0.0 et 1.0
-        self.zones: list[list[float]] = []
+        self.shapes: list[dict] = []
+        self.tool: str = "rect"
+        self.eraser_px: int = 18
         self._base_pixmap: QPixmap | None = None
         self._drag_start: QPoint | None = None
         self._drag_current: QPoint | None = None
+        self._poly_points: list[QPoint] = []
+        self._eraser_points: list[QPoint] = []
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.CrossCursor)
         self.setAlignment(Qt.AlignmentFlag.AlignTop | Qt.AlignmentFlag.AlignLeft)
 
+    def set_tool(self, tool_name: str) -> None:
+        """Change l'outil actif et réinitialise tout tracé en cours."""
+        self.tool = tool_name
+        self._drag_start = None
+        self._drag_current = None
+        self._poly_points.clear()
+        self._eraser_points.clear()
+        self.setCursor(
+            Qt.CursorShape.PointingHandCursor
+            if tool_name == "delete"
+            else Qt.CursorShape.CrossCursor
+        )
+        self.update()
+
     def set_page_pixmap(self, pixmap: QPixmap) -> None:
-        """Charge l'image rendue de la page courante et redessine les zones."""
+        """Charge l'image rendue de la page courante."""
         self._base_pixmap = pixmap
         self.setFixedSize(pixmap.size())
         self.update()
 
+    def _to_norm(self, pt: QPoint) -> list[float]:
+        """Convertit un QPoint pixel en coordonnées normalisées [0.0..1.0]."""
+        w = max(1, self._base_pixmap.width() if self._base_pixmap else 1)
+        h = max(1, self._base_pixmap.height() if self._base_pixmap else 1)
+        return [
+            round(max(0.0, min(1.0, pt.x() / w)), 4),
+            round(max(0.0, min(1.0, pt.y() / h)), 4),
+        ]
+
+    def _shape_contains(self, item: dict, pt: QPoint) -> bool:
+        """Vérifie si le point cliqué touche une forme enregistrée (pour suppression)."""
+        if self._base_pixmap is None:
+            return False
+        w = self._base_pixmap.width()
+        h = self._base_pixmap.height()
+        kind = item.get("type", "rect")
+        coords = item.get("coords", [])
+        if kind in {"rect", "ellipse"} and len(coords) == 4:
+            r = QRect(
+                int(coords[0] * w),
+                int(coords[1] * h),
+                int((coords[2] - coords[0]) * w),
+                int((coords[3] - coords[1]) * h),
+            ).adjusted(-6, -6, 6, 6)
+            return r.contains(pt)
+        if kind == "polygon" and len(coords) >= 3:
+            poly = QPolygon([QPoint(int(c[0] * w), int(c[1] * h)) for c in coords])
+            return poly.containsPoint(pt, Qt.FillRule.OddEvenFill)
+        if kind == "eraser" and coords:
+            rad = max(8, int(float(item.get("radius", 0.015)) * w) + 6)
+            for c in coords:
+                cx, cy = int(c[0] * w), int(c[1] * h)
+                if math.hypot(pt.x() - cx, pt.y() - cy) <= rad:
+                    return True
+        return False
+
+    def _finish_polygon(self) -> None:
+        """Valide et enregistre le polygone si au moins 3 sommets ont été posés."""
+        if len(self._poly_points) >= 3:
+            norm_pts = [self._to_norm(p) for p in self._poly_points]
+            self.shapes.append({"type": "polygon", "coords": norm_pts})
+        self._poly_points.clear()
+        self.update()
+
+    def keyPressEvent(self, event: QKeyEvent | None) -> None:
+        """Valide un polygone avec Entrée ou annule le tracé avec Échap."""
+        if event is not None:
+            if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter) and self.tool == "polygon":
+                self._finish_polygon()
+                return
+            if event.key() == Qt.Key.Key_Escape:
+                self._poly_points.clear()
+                self._drag_start = None
+                self._eraser_points.clear()
+                self.update()
+                return
+        super().keyPressEvent(event)
+
+    def mouseDoubleClickEvent(self, event: QMouseEvent | None) -> None:
+        """Ferme automatiquement un polygone au double-clic."""
+        if self.tool == "polygon" and len(self._poly_points) >= 3:
+            self._finish_polygon()
+            return
+        super().mouseDoubleClickEvent(event)
+
     def mousePressEvent(self, event: QMouseEvent | None) -> None:
-        """Démarre le tracé d'un rectangle au clic gauche."""
-        if event is not None and event.button() == Qt.MouseButton.LeftButton and self._base_pixmap is not None:
-            self._drag_start = event.position().toPoint()
-            self._drag_current = self._drag_start
+        """Gère le clic selon l'outil actif (Rectangle, Cercle, Polygone, Gomme, Supprimer)."""
+        if event is None or self._base_pixmap is None:
+            return
+        pos = event.position().toPoint()
+
+        if self.tool == "delete" and event.button() == Qt.MouseButton.LeftButton:
+            for idx in range(len(self.shapes) - 1, -1, -1):
+                if self._shape_contains(self.shapes[idx], pos):
+                    self.shapes.pop(idx)
+                    self.update()
+                    return
+            return
+
+        if self.tool == "polygon":
+            if event.button() == Qt.MouseButton.LeftButton:
+                self._poly_points.append(pos)
+                self.update()
+            elif event.button() == Qt.MouseButton.RightButton:
+                self._finish_polygon()
+            return
+
+        if event.button() == Qt.MouseButton.LeftButton:
+            if self.tool == "eraser":
+                self._eraser_points = [pos]
+            else:
+                self._drag_start = pos
+                self._drag_current = pos
             self.update()
 
     def mouseMoveEvent(self, event: QMouseEvent | None) -> None:
-        """Met à jour l'aperçu du rectangle en cours de tracé."""
-        if event is not None and self._drag_start is not None:
-            self._drag_current = event.position().toPoint()
+        """Met à jour l'aperçu en cours de tracé."""
+        if event is None or self._base_pixmap is None:
+            return
+        pos = event.position().toPoint()
+        if self.tool == "eraser" and self._eraser_points:
+            if math.hypot(pos.x() - self._eraser_points[-1].x(), pos.y() - self._eraser_points[-1].y()) >= 4:
+                self._eraser_points.append(pos)
+                self.update()
+        elif self._drag_start is not None:
+            self._drag_current = pos
+            self.update()
+        elif self.tool == "polygon" and self._poly_points:
+            self._drag_current = pos
             self.update()
 
     def mouseReleaseEvent(self, event: QMouseEvent | None) -> None:
-        """Enregistre la zone normalisée lorsque le bouton gauche est relâché."""
-        if (
-            event is not None
-            and event.button() == Qt.MouseButton.LeftButton
-            and self._drag_start is not None
-            and self._drag_current is not None
-            and self._base_pixmap is not None
-        ):
+        """Finalise la forme géométrique au relâchement du bouton gauche."""
+        if event is None or event.button() != Qt.MouseButton.LeftButton or self._base_pixmap is None:
+            return
+        w = max(1, self._base_pixmap.width())
+        h = max(1, self._base_pixmap.height())
+
+        if self.tool == "eraser" and self._eraser_points:
+            norm_pts = [self._to_norm(p) for p in self._eraser_points]
+            r_norm = round(self.eraser_px / w, 4)
+            self.shapes.append({"type": "eraser", "coords": norm_pts, "radius": r_norm})
+            self._eraser_points.clear()
+            self.update()
+            return
+
+        if self._drag_start is not None and self._drag_current is not None and self.tool in {"rect", "ellipse"}:
             rect = QRect(self._drag_start, self._drag_current).normalized()
             self._drag_start = None
             self._drag_current = None
-            w = max(1, self._base_pixmap.width())
-            h = max(1, self._base_pixmap.height())
-            # Ignorer les micro-clics accidentels (< 8 px)
             if rect.width() >= 8 and rect.height() >= 8:
-                x0 = max(0.0, min(1.0, rect.left() / w))
-                y0 = max(0.0, min(1.0, rect.top() / h))
-                x1 = max(0.0, min(1.0, rect.right() / w))
-                y1 = max(0.0, min(1.0, rect.bottom() / h))
-                self.zones.append([round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)])
+                coords = [
+                    round(max(0.0, min(1.0, rect.left() / w)), 4),
+                    round(max(0.0, min(1.0, rect.top() / h)), 4),
+                    round(max(0.0, min(1.0, rect.right() / w)), 4),
+                    round(max(0.0, min(1.0, rect.bottom() / h)), 4),
+                ]
+                self.shapes.append({"type": self.tool, "coords": coords})
             self.update()
 
     def paintEvent(self, event) -> None:  # type: ignore[override]
-        """Dessine la page PDF puis superpose les zones de caviardage en rouge."""
+        """Dessine la page PDF puis superpose toutes les formes géométriques."""
         super().paintEvent(event)
         if self._base_pixmap is None:
             return
         painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.drawPixmap(0, 0, self._base_pixmap)
 
         w = self._base_pixmap.width()
         h = self._base_pixmap.height()
 
-        # Dessin des zones enregistrées (fond rouge semi-transparent + numéro)
         painter.setPen(QPen(QColor("#dc2626"), 2))
         painter.setBrush(QColor(220, 38, 38, 65))
-        for idx, z in enumerate(self.zones, start=1):
-            r = QRect(
-                int(z[0] * w),
-                int(z[1] * h),
-                int((z[2] - z[0]) * w),
-                int((z[3] - z[1]) * h),
-            )
-            painter.drawRect(r)
-            painter.drawText(r.topLeft() + QPoint(5, 16), f"#{idx}")
 
-        # Dessin du rectangle en cours de glissement
+        for idx, item in enumerate(self.shapes, start=1):
+            kind = item.get("type", "rect")
+            coords = item.get("coords", [])
+            if kind == "rect" and len(coords) == 4:
+                r = QRect(
+                    int(coords[0] * w),
+                    int(coords[1] * h),
+                    int((coords[2] - coords[0]) * w),
+                    int((coords[3] - coords[1]) * h),
+                )
+                painter.drawRect(r)
+                painter.drawText(r.topLeft() + QPoint(5, 16), f"#{idx}")
+            elif kind == "ellipse" and len(coords) == 4:
+                r = QRect(
+                    int(coords[0] * w),
+                    int(coords[1] * h),
+                    int((coords[2] - coords[0]) * w),
+                    int((coords[3] - coords[1]) * h),
+                )
+                painter.drawEllipse(r)
+                painter.drawText(r.center() + QPoint(-8, 5), f"#{idx}")
+            elif kind == "polygon" and len(coords) >= 3:
+                poly = QPolygon([QPoint(int(c[0] * w), int(c[1] * h)) for c in coords])
+                painter.drawPolygon(poly)
+                painter.drawText(poly.boundingRect().center(), f"#{idx}")
+            elif kind == "eraser" and coords:
+                rad = max(4, int(float(item.get("radius", 0.015)) * w))
+                painter.setPen(Qt.PenStyle.NoPen)
+                for c in coords:
+                    painter.drawEllipse(QPoint(int(c[0] * w), int(c[1] * h)), rad, rad)
+                painter.setPen(QPen(QColor("#dc2626"), 2))
+
+        # Tracé en cours (Rectangle, Cercle, Polygone, Gomme)
+        painter.setPen(QPen(QColor("#e05a2b"), 2, Qt.PenStyle.DashLine))
+        painter.setBrush(QColor(224, 90, 43, 55))
         if self._drag_start is not None and self._drag_current is not None:
-            painter.setPen(QPen(QColor("#e05a2b"), 2, Qt.PenStyle.DashLine))
-            painter.setBrush(QColor(224, 90, 43, 50))
-            painter.drawRect(QRect(self._drag_start, self._drag_current).normalized())
+            r_live = QRect(self._drag_start, self._drag_current).normalized()
+            if self.tool == "rect":
+                painter.drawRect(r_live)
+            elif self.tool == "ellipse":
+                painter.drawEllipse(r_live)
+        if self.tool == "polygon" and self._poly_points:
+            pts = list(self._poly_points)
+            if self._drag_current is not None:
+                pts.append(self._drag_current)
+            painter.drawPolyline(QPolygon(pts))
+            for pt in self._poly_points:
+                painter.drawEllipse(pt, 4, 4)
+        if self.tool == "eraser" and self._eraser_points:
+            painter.setPen(Qt.PenStyle.NoPen)
+            for pt in self._eraser_points:
+                painter.drawEllipse(pt, self.eraser_px, self.eraser_px)
 
         painter.end()
 
 class TemplateEditorDialog(QDialog):
-    """Fenêtre interactive pour sélectionner les zones à caviarder sur une page type."""
+    """Fenêtre interactive multi-outils pour sélectionner les zones à caviarder."""
 
     def __init__(
         self,
         pdf_path: Path,
-        initial_zones: list[list[float]],
+        initial_shapes: list[dict],
         parent: QWidget | None = None,
     ) -> None:
         super().__init__(parent)
@@ -122,40 +292,67 @@ class TemplateEditorDialog(QDialog):
         self.page_index = 0
         self.setWindowTitle(f"Gabarit visuel RGPD — {pdf_path.name} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
-        self.resize(960, 820)
+        self.resize(1040, 860)
         self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
         self._build_ui()
-        self.canvas.zones = [list(z) for z in initial_zones]
+        self.canvas.shapes = [dict(s) for s in initial_shapes]
         self._render_current_page()
 
     def _build_ui(self) -> None:
-        """Construit la barre d'outils, la zone de défilement et les boutons de validation."""
+        """Construit la palette d'outils, la page défilable et les boutons."""
         root = QVBoxLayout(self)
-        root.setContentsMargins(16, 14, 16, 14)
+        root.setContentsMargins(16, 12, 16, 12)
         root.setSpacing(10)
 
-        # Barre supérieure : consignes + navigation page
-        top = QHBoxLayout()
-        lbl = QLabel(
-            "🎯 Tracez à la souris des rectangles rouges sur les blocs à supprimer sur TOUTES les pages :"
-        )
-        lbl.setStyleSheet("font-weight: 700; color: #0f172a;")
-        top.addWidget(lbl)
-        top.addStretch()
+        # Barre d'outils de dessin + navigation de page
+        tools_row = QHBoxLayout()
+        tools_row.setSpacing(6)
+        self.tool_group = QButtonGroup(self)
+        self.tool_group.setExclusive(True)
 
-        self.btn_prev = QPushButton("◀ Page préc.")
+        tool_specs = [
+            ("rect", "▭ Rectangle", "Tracer un cadre rectangulaire"),
+            ("ellipse", "◯ Cercle", "Tracer un cercle ou une ellipse"),
+            ("polygon", "⬠ Polygone", "Cliquer chaque sommet (double-clic ou clic droit pour fermer)"),
+            ("eraser", "🧽 Gomme", "Maintenir le clic gauche pour effacer librement"),
+            ("delete", "🖱️ Supprimer forme", "Cliquer sur une forme existante pour la supprimer"),
+        ]
+        for tid, label, tip in tool_specs:
+            btn = QPushButton(label)
+            btn.setCheckable(True)
+            btn.setToolTip(tip)
+            if tid == "rect":
+                btn.setChecked(True)
+            btn.setStyleSheet(
+                "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
+                "border-radius: 7px; padding: 6px 11px; font-weight: 600; }"
+                "QPushButton:checked { background-color: #fff7ed; color: #c2410c; border: 2px solid #e05a2b; }"
+            )
+            btn.clicked.connect(lambda _chk, t=tid: self.canvas.set_tool(t))
+            self.tool_group.addButton(btn)
+            tools_row.addWidget(btn)
+
+        tools_row.addWidget(QLabel("Taille gomme :"))
+        self.spin_eraser = QSpinBox()
+        self.spin_eraser.setRange(6, 60)
+        self.spin_eraser.setValue(18)
+        self.spin_eraser.setSuffix(" px")
+        self.spin_eraser.valueChanged.connect(lambda val: setattr(self.canvas, "eraser_px", int(val)))
+        tools_row.addWidget(self.spin_eraser)
+        tools_row.addStretch()
+
+        self.btn_prev = QPushButton("◀")
         self.btn_prev.clicked.connect(self._prev_page)
-        self.lbl_page = QLabel("Page 1/1")
-        self.lbl_page.setStyleSheet("font-weight: 700; padding: 0 8px;")
-        self.btn_next = QPushButton("Page suiv. ▶")
+        self.lbl_page = QLabel("1/1")
+        self.lbl_page.setStyleSheet("font-weight: 700; padding: 0 6px;")
+        self.btn_next = QPushButton("▶")
         self.btn_next.clicked.connect(self._next_page)
 
-        top.addWidget(self.btn_prev)
-        top.addWidget(self.lbl_page)
-        top.addWidget(self.btn_next)
-        root.addLayout(top)
+        tools_row.addWidget(self.btn_prev)
+        tools_row.addWidget(self.lbl_page)
+        tools_row.addWidget(self.btn_next)
+        root.addLayout(tools_row)
 
-        # Zone défilable contenant la page rendue
         scroll = QScrollArea()
         scroll.setWidgetResizable(False)
         scroll.setAlignment(Qt.AlignmentFlag.AlignCenter)
@@ -166,17 +363,15 @@ class TemplateEditorDialog(QDialog):
         scroll.setWidget(self.canvas)
         root.addWidget(scroll, stretch=1)
 
-        # Barre inférieure : Annuler dernière zone, Tout effacer, Valider
         footer = QHBoxLayout()
-        btn_undo = QPushButton("↩️ Retirer la dernière zone")
+        btn_undo = QPushButton("↩️ Annuler dernière")
         btn_undo.clicked.connect(self._undo_last)
         btn_clear = QPushButton("🗑️ Tout effacer")
         btn_clear.clicked.connect(self._clear_all)
-
         btn_cancel = QPushButton("✕ Annuler")
         btn_cancel.clicked.connect(self.reject)
 
-        btn_ok = QPushButton("✓ Appliquer ces zones à tout le PDF")
+        btn_ok = QPushButton("✓ Appliquer ces formes à tout le PDF")
         btn_ok.setStyleSheet(
             "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
             "border-radius: 8px; padding: 8px 18px; font-weight: 700; }"
@@ -194,7 +389,7 @@ class TemplateEditorDialog(QDialog):
     def _render_current_page(self) -> None:
         """Rend la page PDF courante en QPixmap haute netteté."""
         total = len(self.doc)
-        self.lbl_page.setText(f"Page {self.page_index + 1} / {total}")
+        self.lbl_page.setText(f"{self.page_index + 1}/{total}")
         self.btn_prev.setEnabled(self.page_index > 0)
         self.btn_next.setEnabled(self.page_index < total - 1)
 
@@ -204,33 +399,28 @@ class TemplateEditorDialog(QDialog):
         self.canvas.set_page_pixmap(QPixmap.fromImage(img.copy()))
 
     def _prev_page(self) -> None:
-        """Affiche la page précédente du PDF."""
         if self.page_index > 0:
             self.page_index -= 1
             self._render_current_page()
 
     def _next_page(self) -> None:
-        """Affiche la page suivante du PDF."""
         if self.page_index < len(self.doc) - 1:
             self.page_index += 1
             self._render_current_page()
 
     def _undo_last(self) -> None:
-        """Supprime le dernier rectangle tracé."""
-        if self.canvas.zones:
-            self.canvas.zones.pop()
+        if self.canvas.shapes:
+            self.canvas.shapes.pop()
             self.canvas.update()
 
     def _clear_all(self) -> None:
-        """Supprime tous les rectangles tracés."""
-        self.canvas.zones.clear()
+        self.canvas.shapes.clear()
         self.canvas.update()
 
-    def get_zones(self) -> list[list[float]]:
-        """Retourne la liste des zones normalisées validées."""
-        return self.canvas.zones
+    def get_shapes(self) -> list[dict]:
+        """Retourne la liste des formes géométriques validées."""
+        return self.canvas.shapes
 
     def closeEvent(self, event) -> None:  # type: ignore[override]
-        """Ferme proprement le document PyMuPDF à la fermeture du dialogue."""
         self.doc.close()
         super().closeEvent(event)

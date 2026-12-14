@@ -138,5 +138,12 @@
     "status": "ok",
     "ver": "v2.6.0",
     "note": "Implémenté dans ui/missing_files_dialog.py (FlowSchemaWidget QPainter + action directe)"
+  },
+  {
+    "id": "CDC-20",
+    "title": "Éditeur visuel multi-formes (Rectangle, Cercle, Polygone, Gomme et Suppression au clic)",
+    "status": "ok",
+    "ver": "v2.7.0",
+    "note": "Implémenté dans ui/template_editor.py et core/pdf_anonymizer.py avec caviardage réel PyMuPDF"
   }
 ]

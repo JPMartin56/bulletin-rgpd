@@ -82,6 +82,8 @@ class AppSettings:
     redaction_label: str = "[ANONYMISÉ RGPD]"
     # Zones géométriques normalisées [x0, y0, x1, y1] dessinées sur aperçu
     custom_zones: list[list[float]] = field(default_factory=list)
+    # Formes géométriques riches (rect, ellipse, polygon, eraser) normalisées
+    custom_shapes: list[dict] = field(default_factory=list)
 
     @classmethod
     def load(cls) -> "AppSettings":
@@ -105,6 +107,7 @@ class AppSettings:
                 school_keywords=list(data.get("school_keywords", cls().school_keywords)),
                 redaction_label=str(data.get("redaction_label", "[ANONYMISÉ RGPD]")),
                 custom_zones=list(data.get("custom_zones", [])),
+                custom_shapes=list(data.get("custom_shapes", [])),
             )
         except (OSError, ValueError, TypeError):
             return cls()
@@ -126,6 +129,7 @@ class AppSettings:
             "school_keywords": self.school_keywords,
             "redaction_label": self.redaction_label,
             "custom_zones": self.custom_zones,
+            "custom_shapes": self.custom_shapes,
         }
         cfg_path.write_text(
             json.dumps(payload, indent=2, ensure_ascii=False),

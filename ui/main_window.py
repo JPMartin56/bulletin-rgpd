@@ -446,9 +446,15 @@ class MainWindow(QMainWindow):
                 QMessageBox.critical(self, "Erreur de prétraitement", str(exc))
                 return
 
-            dlg = TemplateEditorDialog(preview_pdf, self.settings.custom_zones, self)
+            merged = [dict(s) for s in self.settings.custom_shapes]
+            for z in self.settings.custom_zones:
+                if len(z) == 4:
+                    merged.append({"type": "rect", "coords": list(z)})
+
+            dlg = TemplateEditorDialog(preview_pdf, merged, self)
             if dlg.exec():
-                self.settings.custom_zones = dlg.get_zones()
+                self.settings.custom_zones = []
+                self.settings.custom_shapes = dlg.get_shapes()
                 self.settings.save()
                 self._refresh_zones_badge()
 
@@ -505,8 +511,9 @@ class MainWindow(QMainWindow):
         AuditViewerDialog(Path(out_str), self).exec()
 
     def _refresh_zones_badge(self) -> None:
-        """Met à jour le compteur visuel de zones géométriques définies."""
-        self.lbl_zones_count.setText(f"{len(self.settings.custom_zones)} zone(s)")
+        """Met à jour le compteur visuel de formes géométriques définies."""
+        total = len(self.settings.custom_shapes) + len(self.settings.custom_zones)
+        self.lbl_zones_count.setText(f"{total} forme(s)")
 
     def _save_settings_with_feedback(self) -> None:
         """Ouvre le dialogue Paramètres généraux et applique les changements."""

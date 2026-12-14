@@ -145,12 +145,12 @@ def process_bulletins_pdf(
             teachers=teacher_list,
             settings=settings,
         )
-        zones = settings.custom_zones if apply_custom_zones else []
+        shapes = _merged_shapes(settings) if apply_custom_zones else []
         report.redactions_applied_count += _apply_true_redactions(
             page=page,
             terms=terms,
             replacement=settings.redaction_label,
-            custom_zones=zones,
+            custom_shapes=shapes,
         )
 
         pct = 45 + int(((idx + 1) / total_pages) * 50)
@@ -270,25 +270,56 @@ def _collect_redaction_terms(
 
     return sorted((t for t in terms if len(t.strip()) >= 2), key=len, reverse=True)
 
+def _merged_shapes(settings: AppSettings) -> list[dict]:
+    """Fusionne les anciennes zones rectangulaires et les nouvelles formes riches."""
+    shapes = [dict(s) for s in settings.custom_shapes]
+    for z in settings.custom_zones:
+        if len(z) == 4:
+            shapes.append({"type": "rect", "coords": list(z)})
+    return shapes
+
 def _apply_true_redactions(
     page: pymupdf.Page,
     terms: list[str],
     replacement: str,
-    custom_zones: list[list[float]] | None = None,
+    custom_shapes: list[dict] | None = None,
 ) -> int:
-    """Applique une véritable suppression des glyphes et zones dessinées via PyMuPDF."""
+    """Applique une véritable suppression des glyphes et formes géométriques via PyMuPDF."""
     count = 0
     page_w = page.rect.width
     page_h = page.rect.height
-    for zone in custom_zones or []:
-        if len(zone) == 4:
+    overlay_shapes: list[dict] = []
+
+    for item in custom_shapes or []:
+        kind = item.get("type", "rect")
+        coords = item.get("coords", [])
+        if kind in {"rect", "ellipse"} and len(coords) == 4:
             rect = pymupdf.Rect(
-                zone[0] * page_w,
-                zone[1] * page_h,
-                zone[2] * page_w,
-                zone[3] * page_h,
+                coords[0] * page_w,
+                coords[1] * page_h,
+                coords[2] * page_w,
+                coords[3] * page_h,
             )
             page.add_redact_annot(rect, text="", fill=(0, 0, 0), text_color=(1, 1, 1))
+            if kind == "ellipse":
+                overlay_shapes.append({"kind": "ellipse", "rect": rect})
+            count += 1
+        elif kind == "polygon" and len(coords) >= 3:
+            pts = [pymupdf.Point(pt[0] * page_w, pt[1] * page_h) for pt in coords]
+            xs = [p.x for p in pts]
+            ys = [p.y for p in pts]
+            bbox = pymupdf.Rect(min(xs), min(ys), max(xs), max(ys))
+            page.add_redact_annot(bbox, text="", fill=(0, 0, 0), text_color=(1, 1, 1))
+            overlay_shapes.append({"kind": "polygon", "pts": pts})
+            count += 1
+        elif kind == "eraser" and len(coords) >= 1:
+            r_norm = float(item.get("radius", 0.015))
+            rad = max(3.0, r_norm * page_w)
+            pts = [pymupdf.Point(pt[0] * page_w, pt[1] * page_h) for pt in coords]
+            for pt in pts:
+                box = pymupdf.Rect(pt.x - rad, pt.y - rad, pt.x + rad, pt.y + rad)
+                page.add_redact_annot(box, text="", fill=(0, 0, 0), text_color=(1, 1, 1))
+            overlay_shapes.append({"kind": "eraser", "pts": pts, "rad": rad})
             count += 1
 
     for term in terms:
@@ -304,4 +335,19 @@ def _apply_true_redactions(
 
     if count > 0:
         page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
+        # Dessin vectoriel noir net des formes complexes (ellipse, polygone, gomme)
+        if overlay_shapes:
+            sh = page.new_shape()
+            for ov in overlay_shapes:
+                if ov["kind"] == "ellipse":
+                    sh.draw_oval(ov["rect"])
+                    sh.finish(color=(0, 0, 0), fill=(0, 0, 0))
+                elif ov["kind"] == "polygon":
+                    sh.draw_polyline(ov["pts"] + [ov["pts"][0]])
+                    sh.finish(color=(0, 0, 0), fill=(0, 0, 0), closePath=True)
+                elif ov["kind"] == "eraser":
+                    for pt in ov["pts"]:
+                        sh.draw_circle(pt, ov["rad"])
+                        sh.finish(color=(0, 0, 0), fill=(0, 0, 0))
+            sh.commit()
     return count
