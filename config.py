@@ -45,6 +45,17 @@ def get_config_file_path() -> Path:
     user_dir.mkdir(parents=True, exist_ok=True)
     return user_dir / "config_user.json"
 
+
+def get_log_file_path() -> Path:
+    """Retourne le chemin multiplateforme du journal système."""
+    # Sous Windows portable, le journal reste à côté de l'exécutable
+    if getattr(sys, "frozen", False):
+        return get_app_base_dir() / f"{APP_NAME}.log"
+    # Sous Linux (XDG State), utilisation de ~/.local/state/bulletin-rgpd.log
+    state_dir = Path.home() / ".local" / "state"
+    state_dir.mkdir(parents=True, exist_ok=True)
+    return state_dir / f"{APP_NAME}.log"
+
 # ==============================================================================
 # MODÈLE DE PARAMÈTRES PERSISTANTS
 # ==============================================================================
