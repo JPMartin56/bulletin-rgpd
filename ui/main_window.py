@@ -183,6 +183,14 @@ class MainWindow(QMainWindow):
         opt_layout.addWidget(QLabel("Mots-clés établissement / adresse (1 par ligne) :"))
         self.keywords_edit = QPlainTextEdit()
         self.keywords_edit.setAcceptDrops(False)
+        self.keywords_edit.setToolTip(
+            _fmt_tip(
+                "🏫 Mots-clés d'établissement et d'adresse",
+                "Toute ligne du bulletin contenant un de ces mots-clés<br>"
+                "(insensible à la casse) sera intégralement caviardée.<br>"
+                "Ajoutez par exemple le nom exact de votre collège ou lycée.",
+            )
+        )
         opt_layout.addWidget(self.keywords_edit)
         splitter.addWidget(opt_box)
 
@@ -190,13 +198,32 @@ class MainWindow(QMainWindow):
         roster_top = QHBoxLayout()
         roster_top.addWidget(QLabel("Collez la liste (NOM Prénom) ou importez un CSV :"))
         btn_csv = QPushButton("📄 Importer CSV...")
-        btn_csv.setToolTip(_fmt_tip("📋 Import CSV", "Importe la liste de classe pour détecter les manquants."))
+        btn_csv.setToolTip(
+            _fmt_tip(
+                "📋 Formats CSV et texte acceptés",
+                "• <b>Colonnes séparées</b> par <code>;</code>, <code>,</code> ou tabulation :<br>"
+                "&nbsp;&nbsp;<code>DUPONT;Camille</code> ou <code>MARTIN,Léo</code><br>"
+                "• <b>Texte libre</b> (1 élève par ligne) : <code>BERNARD Inès</code><br>"
+                "• <b>En-têtes ignorés</b> automatiquement (Nom, Prénom, Élève)<br>"
+                "• <b>Encodages</b> : UTF-8 (avec ou sans BOM Excel) et Latin-1",
+                "Astuce : vous pouvez aussi glisser-déposer le .csv ici",
+            )
+        )
         btn_csv.clicked.connect(self._import_csv_roster)
         roster_top.addWidget(btn_csv)
         roster_layout.addLayout(roster_top)
 
         self.roster_edit = QPlainTextEdit()
         self.roster_edit.setAcceptDrops(False)
+        self.roster_edit.setToolTip(
+            _fmt_tip(
+                "📝 Saisie ou collage de la classe",
+                "Collez directement votre liste depuis Pronote, ÉcoleDirecte ou Calc :<br>"
+                "• <code>DUPONT Camille</code><br>"
+                "• <code>MARTIN;Léo</code><br>"
+                "La comparaison ignore les majuscules, les tirets et les accents.",
+            )
+        )
         self.roster_edit.setPlaceholderText("DUPONT Camille\nMARTIN Léo\nBERNARD Inès")
         roster_layout.addWidget(self.roster_edit)
         splitter.addWidget(roster_box)
