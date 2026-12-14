@@ -111,6 +111,7 @@ def process_bulletins_pdf(
             page=page,
             terms=redaction_targets,
             replacement=settings.redaction_label,
+            custom_zones=settings.custom_zones,
         )
 
     # 3. Identification des élèves de la liste absents du PDF final
@@ -221,15 +222,31 @@ def _collect_redaction_terms(
 
 
 def _apply_true_redactions(
-    page: pymupdf.Page, terms: list[str], replacement: str
+    page: pymupdf.Page,
+    terms: list[str],
+    replacement: str,
+    custom_zones: list[list[float]] | None = None,
 ) -> int:
-    """Applique une véritable suppression des glyphes sous-jacents via PyMuPDF."""
+    """Applique une véritable suppression des glyphes et zones dessinées via PyMuPDF."""
     count = 0
+    # 1. Caviardage des zones géométriques définies visuellement sur le gabarit
+    page_w = page.rect.width
+    page_h = page.rect.height
+    for zone in custom_zones or []:
+        if len(zone) == 4:
+            rect = pymupdf.Rect(
+                zone[0] * page_w,
+                zone[1] * page_h,
+                zone[2] * page_w,
+                zone[3] * page_h,
+            )
+            page.add_redact_annot(rect, text="", fill=(0, 0, 0), text_color=(1, 1, 1))
+            count += 1
+
+    # 2. Caviardage textuel automatique par noms et mots-clés
     for term in terms:
-        # Recherche de toutes les occurrences du terme sur la page
         rects = page.search_for(term)
         for rect in rects:
-            # Création de l'annotation de caviardage
             page.add_redact_annot(
                 rect,
                 text=replacement if len(term) > 10 else "",
@@ -237,6 +254,7 @@ def _apply_true_redactions(
                 text_color=(1, 1, 1),
             )
             count += 1
+
     # Destruction effective des glyphes et images sous les zones caviardées
     if count > 0:
         page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)

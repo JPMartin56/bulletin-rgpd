@@ -95,6 +95,8 @@ class AppSettings:
     )
     # Libellé de remplacement affiché sur les zones caviardées longues
     redaction_label: str = "[ANONYMISÉ RGPD]"
+    # Zones géométriques normalisées [x0, y0, x1, y1] dessinées sur aperçu
+    custom_zones: list[list[float]] = field(default_factory=list)
 
     @classmethod
     def load(cls) -> "AppSettings":
@@ -117,6 +119,7 @@ class AppSettings:
                 ui_font_size=int(data.get("ui_font_size", 15)),
                 school_keywords=list(data.get("school_keywords", cls().school_keywords)),
                 redaction_label=str(data.get("redaction_label", "[ANONYMISÉ RGPD]")),
+                custom_zones=list(data.get("custom_zones", [])),
             )
         except (OSError, ValueError, TypeError):
             # En cas de corruption JSON ou erreur disque, retour aux défauts
@@ -136,6 +139,7 @@ class AppSettings:
             "ui_font_size": self.ui_font_size,
             "school_keywords": self.school_keywords,
             "redaction_label": self.redaction_label,
+            "custom_zones": self.custom_zones,
         }
         # Écriture formatée sur disque en conservant les accents français
         cfg_path.write_text(

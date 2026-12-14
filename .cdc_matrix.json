@@ -89,5 +89,12 @@
     "status": "ok",
     "ver": "v1.6.0",
     "note": "Implémenté dans core/sys_logger.py et ui/log_dialog.py (badge Journal : OK / Erreur détectée)"
+  },
+  {
+    "id": "CDC-13",
+    "title": "Éditeur visuel sur page type permettant de tracer à la souris les zones à caviarder",
+    "status": "ok",
+    "ver": "v2.0.0",
+    "note": "Implémenté dans ui/template_editor.py avec coordonnées normalisées appliquées à toutes les pages"
   }
 ]
