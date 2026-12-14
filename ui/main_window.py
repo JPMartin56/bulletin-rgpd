@@ -444,8 +444,7 @@ class MainWindow(QMainWindow):
             dlg = TemplateEditorDialog(preview_pdf, self.settings.custom_zones, self)
             if dlg.exec():
                 self.settings.custom_zones = dlg.get_zones()
-                self.settings.redaction_label = self.redaction_label_edit.text().strip() or "[ANONYMISÉ RGPD]"
-        self.settings.save()
+                self.settings.save()
                 self._refresh_zones_badge()
 
     def _run_anonymization(self) -> None:
