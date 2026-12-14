@@ -238,7 +238,10 @@ class MainWindow(QMainWindow):
         opt_layout.addLayout(grid_opts)
 
         label_row = QHBoxLayout()
-        label_row.addWidget(QLabel("⬛ Motif de caviardage :"))
+        label_row.setContentsMargins(20, 0, 0, 0)
+        lbl_motif = QLabel("↳ Motif de caviardage :")
+        lbl_motif.setStyleSheet("color: #475569; font-weight: 600; background: transparent;")
+        label_row.addWidget(lbl_motif)
         self.redaction_label_edit = QLineEdit()
         self.redaction_label_edit.setPlaceholderText("[ANONYMISÉ RGPD]")
         self.redaction_label_edit.setToolTip(

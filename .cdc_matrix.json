@@ -129,7 +129,7 @@
     "id": "CDC-18",
     "title": "Vue unifiée Progression temps réel + Rapport d'audit et champ Motif de caviardage",
     "status": "ok",
-    "ver": "v2.5.3",
-    "note": "ExecutionAuditDialog unifié, sous-paramètre décalé Motif de caviardage et titre carte 5 corrigé"
+    "ver": "v2.5.4",
+    "note": "ExecutionAuditDialog unifié, flèche ↳ décalée sur Motif de caviardage et titre carte 5 corrigé"
   }
 ]
