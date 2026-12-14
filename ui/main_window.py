@@ -217,7 +217,7 @@ class MainWindow(QMainWindow):
         school_layout.addWidget(self.school_lines_edit)
         bottom_cards.addWidget(school_box, stretch=1)
 
-        opt_box, opt_layout = self._create_section("5. Règles d'anonymisation && Aperçu")
+        opt_box, opt_layout = self._create_section("5. Règles d'anonymisation & Aperçu")
         grid_opts = QGridLayout()
         grid_opts.setSpacing(6)
         self.chk_deduplicate = QCheckBox("Pages identiques en double")
