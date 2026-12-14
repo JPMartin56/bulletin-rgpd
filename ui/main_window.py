@@ -51,7 +51,6 @@ class MainWindow(QMainWindow):
         self._last_roster_count: int = 0
         self.setWindowTitle(APP_TITLE)
         self.setWindowIcon(build_app_icon())
-        self.setAcceptDrops(True)
         self.resize(1120, 740)
         self._build_ui()
         self._load_settings_into_ui()

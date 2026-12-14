@@ -80,8 +80,8 @@
     "id": "CDC-11",
     "title": "Zone visuelle dédiée de glisser-déposer pour la liste officielle CSV/TXT",
     "status": "ok",
-    "ver": "v2.6.2",
-    "note": "Zones Drag & Drop PDF et CSV avec remplacement direct et bouton ✕ d'effacement rapide"
+    "ver": "v2.6.3",
+    "note": "Zones Drag & Drop autonomes (Wayland/X11/Windows) sans interception globale parente"
   },
   {
     "id": "CDC-12",

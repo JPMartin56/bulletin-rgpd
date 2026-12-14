@@ -6,6 +6,23 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDropEvent, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+def _extract_dropped_paths(mime_data) -> list[Path]:
+    """Extrait les chemins locaux depuis mimeData (compatible Wayland, X11 et Windows)."""
+    if mime_data is None:
+        return []
+    paths: list[Path] = []
+    if mime_data.hasUrls():
+        for url in mime_data.urls():
+            local = url.toLocalFile()
+            if local:
+                paths.append(Path(local))
+    elif mime_data.hasText():
+        for line in mime_data.text().splitlines():
+            clean = line.strip()
+            if clean.startswith("file://"):
+                paths.append(Path(clean.removeprefix("file://")))
+    return paths
+
 def build_pdf_badge_pixmap(size: int = 54) -> QPixmap:
     """Dessine une icône document PDF nette et multiplateforme via QPainter."""
     pixmap = QPixmap(size, size)
@@ -184,14 +201,13 @@ class PdfDropZone(QFrame):
 
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
         """Ne réagit qu'aux fichiers .pdf (ignore totalement .csv/.txt)."""
-        if event is not None and event.mimeData() is not None and event.mimeData().hasUrls():
-            for url in event.mimeData().urls():
-                if Path(url.toLocalFile()).suffix.lower() == ".pdf":
+        if event is not None:
+            for p in _extract_dropped_paths(event.mimeData()):
+                if p.suffix.lower() == ".pdf":
                     self._set_active_style()
                     self.lbl_main.setText("📥 Relâchez pour charger le PDF...")
                     event.acceptProposedAction()
                     return
-        if event is not None:
             event.ignore()
 
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
@@ -203,10 +219,9 @@ class PdfDropZone(QFrame):
     def dropEvent(self, event: QDropEvent | None) -> None:
         """Émet le chemin du fichier PDF déposé."""
         self._restore_state()
-        if event is None or event.mimeData() is None or not event.mimeData().hasUrls():
+        if event is None:
             return
-        for url in event.mimeData().urls():
-            dropped = Path(url.toLocalFile())
+        for dropped in _extract_dropped_paths(event.mimeData()):
             if dropped.is_file() and dropped.suffix.lower() == ".pdf":
                 self.file_dropped.emit(dropped)
                 event.acceptProposedAction()
@@ -337,14 +352,13 @@ class CsvDropZone(QFrame):
 
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
         """Ne réagit qu'aux fichiers .csv et .txt."""
-        if event is not None and event.mimeData() is not None and event.mimeData().hasUrls():
-            for url in event.mimeData().urls():
-                if Path(url.toLocalFile()).suffix.lower() in {".csv", ".txt"}:
+        if event is not None:
+            for p in _extract_dropped_paths(event.mimeData()):
+                if p.suffix.lower() in {".csv", ".txt"}:
                     self._set_active_style()
                     self.lbl_main.setText("📥 Relâchez pour importer la liste...")
                     event.acceptProposedAction()
                     return
-        if event is not None:
             event.ignore()
 
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
@@ -356,10 +370,9 @@ class CsvDropZone(QFrame):
     def dropEvent(self, event: QDropEvent | None) -> None:
         """Émet le chemin du fichier CSV/TXT déposé."""
         self._restore_state()
-        if event is None or event.mimeData() is None or not event.mimeData().hasUrls():
+        if event is None:
             return
-        for url in event.mimeData().urls():
-            dropped = Path(url.toLocalFile())
+        for dropped in _extract_dropped_paths(event.mimeData()):
             if dropped.is_file() and dropped.suffix.lower() in {".csv", ".txt"}:
                 self.csv_dropped.emit(dropped)
                 event.acceptProposedAction()
