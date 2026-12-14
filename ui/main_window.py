@@ -31,6 +31,7 @@ from ui.drop_zone import CsvDropZone, PdfDropZone
 from ui.icon import build_app_icon
 from ui.settings_dialog import SettingsDialog
 from ui.template_editor import TemplateEditorDialog
+from ui.template_editor import TemplateEditorDialog
 
 def _fmt_tip(title: str, body: str, hint: str = "") -> str:
     """Formate une infobulle HTML homogène avec le dialogue À propos."""
@@ -186,6 +187,24 @@ class MainWindow(QMainWindow):
         zone_bar.addWidget(self.btn_zones)
         zone_bar.addWidget(self.lbl_zones_count)
         opt_layout.addLayout(zone_bar)
+        zone_bar = QHBoxLayout()
+        self.btn_zones = QPushButton("🎯 Définir les zones sur un aperçu...")
+        self.btn_zones.setToolTip(
+            _fmt_tip(
+                "🎯 Caviardage visuel sur page type",
+                "Ouvre l'aperçu du PDF pour tracer à la souris les cadres exacts<br>"
+                "(en-tête établissement, adresse, photo...) à supprimer sur toutes les pages.",
+            )
+        )
+        self.btn_zones.clicked.connect(self._open_template_editor)
+        self.lbl_zones_count = QLabel("0 zone(s)")
+        self.lbl_zones_count.setStyleSheet(
+            "background-color: #fff7ed; color: #c2410c; border: 1px solid #fdba74;"
+            "border-radius: 7px; padding: 4px 10px; font-weight: 700; font-size: 12px;"
+        )
+        zone_bar.addWidget(self.btn_zones)
+        zone_bar.addWidget(self.lbl_zones_count)
+        opt_layout.addLayout(zone_bar)
         self.chk_keep_first = QCheckBox("Conserver le prénom de l'élève (masquer uniquement le nom)")
         self.chk_keep_first.setToolTip(_fmt_tip("👤 Prénom conservé", "Masque le nom de famille mais laisse le prénom visible."))
         self.chk_student_addr = QCheckBox("Caviarder l'adresse postale de l'élève")
@@ -320,6 +339,7 @@ class MainWindow(QMainWindow):
         self.chk_remove_images.setChecked(self.settings.remove_all_images)
         self.chk_deduplicate.setChecked(self.settings.deduplicate_pages)
         self.keywords_edit.setPlainText("\n".join(self.settings.school_keywords))
+        self._refresh_zones_badge()
         self._refresh_zones_badge()
 
     def _save_ui_into_settings(self) -> None:
@@ -497,6 +517,27 @@ class MainWindow(QMainWindow):
         """Ouvre le dialogue Journal système et actualise le badge."""
         SystemLogDialog(self).exec()
         self._refresh_log_badge()
+
+    def _refresh_zones_badge(self) -> None:
+        """Met à jour le compteur visuel de zones géométriques définies."""
+        count = len(self.settings.custom_zones)
+        self.lbl_zones_count.setText(f"{count} zone(s)")
+
+    def _open_template_editor(self) -> None:
+        """Ouvre l'éditeur visuel sur le PDF sélectionné pour tracer les zones RGPD."""
+        in_str = self.input_edit.text().strip()
+        if not in_str or not Path(in_str).exists():
+            QMessageBox.warning(
+                self,
+                "PDF requis",
+                "Veuillez d'abord sélectionner ou glisser-déposer un fichier PDF source.",
+            )
+            return
+        dlg = TemplateEditorDialog(Path(in_str), self.settings.custom_zones, self)
+        if dlg.exec():
+            self.settings.custom_zones = dlg.get_zones()
+            self.settings.save()
+            self._refresh_zones_badge()
 
     def _refresh_zones_badge(self) -> None:
         """Met à jour le compteur visuel de zones géométriques définies."""
