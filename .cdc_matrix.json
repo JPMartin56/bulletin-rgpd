@@ -61,5 +61,12 @@
     "status": "ok",
     "ver": "v1.2.0",
     "note": "Implémenté dans ui/settings_dialog.py avec persistance dans config_user.json"
+  },
+  {
+    "id": "CDC-09",
+    "title": "Support du glisser-déposer (Drag & Drop) des fichiers PDF et listes CSV/TXT",
+    "status": "ok",
+    "ver": "v1.3.0",
+    "note": "Implémenté dans ui/main_window.py (dragEnterEvent / dropEvent) avec suggestion auto du PDF de sortie"
   }
 ]

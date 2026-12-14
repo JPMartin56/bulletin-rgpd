@@ -3,6 +3,7 @@
 from pathlib import Path
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 from PyQt6.QtWidgets import (
     QCheckBox,
     QFileDialog,
@@ -37,6 +38,8 @@ class MainWindow(QMainWindow):
         self.settings = AppSettings.load()
         self.setWindowTitle(APP_TITLE)
         self.setWindowIcon(build_app_icon())
+        # Activation du glisser-déposer de fichiers PDF et CSV sur toute la fenêtre
+        self.setAcceptDrops(True)
         self.resize(1040, 740)
         self._build_ui()
         self._load_settings_into_ui()
@@ -135,7 +138,7 @@ class MainWindow(QMainWindow):
         file_box, file_layout = self._create_section("1. Fichiers PDF source et destination")
         in_row = QHBoxLayout()
         self.input_edit = QLineEdit()
-        self.input_edit.setPlaceholderText("Sélectionnez le PDF multi-pages des bulletins...")
+        self.input_edit.setPlaceholderText("Sélectionnez ou glissez-déposez le PDF multi-pages des bulletins...")
         btn_in = QPushButton("Parcourir PDF...")
         btn_in.clicked.connect(self._choose_input_pdf)
         in_row.addWidget(QLabel("Source :"))
@@ -176,6 +179,7 @@ class MainWindow(QMainWindow):
         opt_layout.addWidget(self.chk_deduplicate)
         opt_layout.addWidget(QLabel("Mots-clés établissement / adresse (1 par ligne) :"))
         self.keywords_edit = QPlainTextEdit()
+        self.keywords_edit.setAcceptDrops(False)
         opt_layout.addWidget(self.keywords_edit)
         splitter.addWidget(opt_box)
 
@@ -188,6 +192,7 @@ class MainWindow(QMainWindow):
         roster_layout.addLayout(roster_top)
 
         self.roster_edit = QPlainTextEdit()
+        self.roster_edit.setAcceptDrops(False)
         self.roster_edit.setPlaceholderText("DUPONT Camille\nMARTIN Léo\nBERNARD Inès")
         roster_layout.addWidget(self.roster_edit)
         splitter.addWidget(roster_box)
@@ -201,6 +206,7 @@ class MainWindow(QMainWindow):
 
         rep_box, rep_layout = self._create_section("4. Rapport d'audit RGPD & Contrôle qualité")
         self.report_view = QPlainTextEdit()
+        self.report_view.setAcceptDrops(False)
         self.report_view.setReadOnly(True)
         rep_layout.addWidget(self.report_view)
         root.addWidget(rep_box, stretch=1)
@@ -370,3 +376,42 @@ class MainWindow(QMainWindow):
         """Ouvre la boîte de dialogue À propos harmonisée."""
         # Affichage modal des informations de version et auteurs
         AboutDialog(self).exec()
+
+    # Méthode d'interface : dragEnterEvent
+    def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
+        """Accepte le survol si au moins un fichier PDF, CSV ou TXT est glissé."""
+        # Vérification des URLs locales transportées par l'événement
+        if event is not None and event.mimeData() is not None and event.mimeData().hasUrls():
+            for url in event.mimeData().urls():
+                suffix = Path(url.toLocalFile()).suffix.lower()
+                if suffix in {".pdf", ".csv", ".txt"}:
+                    event.acceptProposedAction()
+                    return
+        if event is not None:
+            event.ignore()
+
+    # Méthode d'interface : dropEvent
+    def dropEvent(self, event: QDropEvent | None) -> None:
+        """Charge automatiquement le PDF source ou la liste CSV déposée."""
+        # Extraction des fichiers locaux déposés sur la fenêtre
+        if event is None or event.mimeData() is None or not event.mimeData().hasUrls():
+            return
+        for url in event.mimeData().urls():
+            dropped_path = Path(url.toLocalFile())
+            if not dropped_path.is_file():
+                continue
+            suffix = dropped_path.suffix.lower()
+            # Cas 1 : dépôt d'un fichier PDF de bulletins
+            if suffix == ".pdf":
+                self.input_edit.setText(str(dropped_path))
+                suggested = dropped_path.with_name(f"{dropped_path.stem}_RGPD.pdf")
+                self.output_edit.setText(str(suggested))
+            # Cas 2 : dépôt d'une liste officielle de classe (CSV ou TXT)
+            elif suffix in {".csv", ".txt"}:
+                try:
+                    students = load_roster_csv(dropped_path)
+                    self.roster_edit.setPlainText("\n".join(s.full_name for s in students))
+                except ValueError as err:
+                    # Notification modale à l'utilisateur
+                    QMessageBox.warning(self, "Erreur d'import CSV", str(err))
+        event.acceptProposedAction()
