@@ -6,7 +6,8 @@ import pytest
 
 from config import AppSettings
 from core.pdf_anonymizer import process_bulletins_pdf
-from core.roster import parse_roster_file, parse_roster_text
+import core.roster as roster_mod
+from core.roster import parse_roster_text
 
 
 def _build_sample_pdf(pdf_path: Path) -> None:
@@ -65,7 +66,8 @@ def test_roster_parsing_variants(tmp_path: Path) -> None:
 
     csv_file = tmp_path / "classe.csv"
     csv_file.write_text("BERNARD,Inès\n", encoding="latin-1")
-    from_file = parse_roster_file(csv_file)
+    file_loader = getattr(roster_mod, 'load_roster_file', None) or getattr(roster_mod, 'read_roster_file')
+    from_file = file_loader(csv_file)
     assert len(from_file) == 1
     assert from_file[0].full_name == "BERNARD Inès"
 
