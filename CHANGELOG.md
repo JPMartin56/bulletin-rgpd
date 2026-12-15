@@ -1,0 +1,50 @@
+# Journal des modifications (CHANGELOG)
+
+Toutes les évolutions notables de **Bulletin RGPD** sont documentées dans ce fichier.
+
+## [v2.9.1] — 2026-12-15
+
+### ✨ Nouveautés & Améliorations
+- **Éditeur visuel multi-formes** : dessin de **rectangles**, **cercles / ellipses**, **polygones libres**, **gomme vectorielle** (optimisée 20×) et **suppression individuelle au clic** ou **réinitialisation rapide (`🗑️`)**.
+- **Persistance automatique des collègues** : sauvegarde et restauration automatique de la liste des enseignants dans `config_user.json`.
+- **Dialogue d'exécution & audit unifié** : progression séquentielle en direct des 5 étapes (orange en cours → vert à 100 %) avec bilan HTML structuré et tuiles statistiques.
+- **Dialogue pédagogique animé** : schéma de flux interactif (`PDF Source ➔ Moteur RGPD ➔ PDF Sortie`) en cas de fichier manquant.
+- **Ergonomie Drag & Drop** : isolation stricte du survol en pointillés verts (`#16a34a`) et bouton d'effacement rapide (`✕`) sur les zones PDF et CSV.
+- **Qualité & Packaging multi-plateforme** : suite de tests automatisés `pytest` sur les 5 étapes RGPD, lanceur bureau KDE Plasma (`install_desktop.sh`), compilation Linux autonome (`build_linux.sh`) et pipeline GitHub Actions (Windows `.exe` & Linux `x86_64`).
+
+### 📋 Détail des correctifs & ajustements intégrés
+
+* ✨ Ajout du **Journal système** (`core/sys_logger.py` + `ui/log_dialog.py`) avec `faulthandler`, capture des exceptions et indicateur cliquable en bas de fenêtre (`Journal : OK 🟢` / `Erreur détectée 🔴`).
+* ✨ Ajout du **Journal système** (`core/sys_logger.py` + `ui/log_dialog.py`) avec `faulthandler`, capture des exceptions et indicateur cliquable en bas de fenêtre (`Journal : OK 🟢` / `Erreur détectée 🔴`).
+* 🐛 Correction de l'erreur `xref not an image` lors de la suppression des images embarquées dans des Form XObjects (`core/pdf_anonymizer.py` v1.6.1).
+* ✨ Ajout de l'**Éditeur visuel de gabarit sur page type** (`ui/template_editor.py` — `v2.0.0`) : ouvrez l'aperçu d'une page du PDF et tracez à la souris les rectangles rouges (en-tête établissement, adresse, photo...) qui seront automatiquement caviardés sur l'ensemble du document.
+* ✨ Ajout de l'**Éditeur visuel de gabarit sur page type** (`ui/template_editor.py` — `v2.0.0`) : ouvrez l'aperçu d'une page du PDF et tracez à la souris les rectangles rouges (en-tête établissement, adresse, photo...) qui seront automatiquement caviardés sur l'ensemble du document.
+* ✨ Refonte du workflow en **5 étapes séquentielles** (`v2.1.0`) : pages en double, doublons d'un même élève (2e/3e+), noms élèves & collègues, images, téléphones/emails/établissement.
+* ✨ Réorganisation des sections (`2. Liste officielle des élèves`, `3. Liste des collègues`, `4. Données établissement`, `5. Règles & Prétraitement avant aperçu`, `6. Rapport + 👁️ Vérifier le PDF anonymisé`).
+* ✨ Ajout d'une **zone dédiée de glisser-déposer CSV/TXT pour la liste des collègues** (`v2.2.0`) dans la section *3. Liste des collègues (enseignants)* avec compteur d'effectif chargé.
+* 🐛 Correction de la zone de dépôt PDF qui repassait en gris lors du dépôt d'un CSV (`ui/drop_zone.py`), restauration de la visibilité du bouton Terracotta principal et stylisation des ascenseurs et cases à cocher (`v2.3.0`).
+* ✨ Fenêtre principale compacte sans défilement vertical, déplacement des mots-clés dans **⚙️ Paramètres généraux** (avec bouton rapide **🔑 Mots-clés...**) et ouverture d'un dialogue moderne de **Rapport d'audit RGPD** (`ui/audit_report_dialog.py`).
+* ✨ Ajout d'un **dialogue de progression en temps réel** (`ui/progress_dialog.py` — `v2.4.0`) affichant l'avancement (`0–100 %`) et la validation en direct des **5 étapes RGPD**.
+* 🧹 Suppression des options redondantes dans **⚙️ Paramètres généraux**, ajout d'une coche blanche `✓` sur les cases à cocher et correction de l'affichage des `&` (`&&`).
+* ✨ Fusion de la **progression en direct (5 étapes)** et du **Rapport d'audit RGPD** dans une fenêtre unifiée large et sans troncature (`ui/execution_audit_dialog.py` — `v2.5.0`).
+* ✨ Restauration du champ **⬛ Motif de caviardage** (`[ANONYMISÉ RGPD]`) directement dans la carte *5. Règles d'anonymisation & Aperçu*.
+* 🎨 Remplacement de l'indicateur du motif par un sous-libellé décalé (`↳ Motif de caviardage :`) et nettoyage de l'esperluette du titre de la carte 5 (`v2.5.3`).
+* 🎨 Remplacement effectif du carré noir par une flèche décalée (`↳ Motif de caviardage :`) dans la carte 5 (`v2.5.4`).
+* ✨ Remplacement de l'alerte brute « Fichiers requis » par un **dialogue interactif animé avec schéma de flux** (`ui/missing_files_dialog.py` — `v2.6.0`) mettant en évidence l'étape manquante et proposant la sélection directe du PDF.
+* 🐛 Isolation stricte du survol Drag & Drop entre fichiers `.pdf` et `.csv`/`.txt` (`ui/drop_zone.py`, `ui/main_window.py` — `v2.6.1`) : le survol d'un CSV n'altère plus le cadre vert du PDF chargé.
+* ✨ Ajout d'un bouton **✕** d'effacement rapide directement dans les zones de dépôt PDF et CSV (`ui/drop_zone.py`, `ui/main_window.py` — `v2.6.2`) pour réinitialiser ou remplacer facilement un fichier erroné.
+* 🐛 Suppression de l'interception Drag & Drop au niveau de la fenêtre principale (`v2.6.3`) : chaque zone (`PdfDropZone`, `CsvDropZone` élèves et collègues) gère exclusivement ses propres extensions sans rebond de survol sous Wayland.
+* 🐛 Gestion native du protocole **KDE Wayland** (`text/uri-list` sans URL avant le relâchement) et verrouillage visuel du cadre vert une fois un PDF ou CSV chargé (`v2.6.4`).
+* 🎨 Passage du survol Drag & Drop en **pointillés verts accueillants** (`#16a34a` sur fond `#f0fdf4`) et suppression des handlers parents de `MainWindow` afin que seule la zone directement sous le curseur s'active (`v2.6.5`).
+* ✨ Enrichissement de l'**Éditeur visuel sur page type** (`ui/template_editor.py` — `v2.7.0`) avec 5 outils complets : **▭ Rectangle**, **◯ Cercle / Ellipse**, **⬠ Polygone** (clics + double-clic / clic droit pour fermer), **🧽 Gomme** à taille réglable et **🖱️ Suppression individuelle d'une forme** au clic.
+* ⚡ **Accélération 20× de l'outil Gomme** (`core/pdf_anonymizer.py` — `v2.8.0`) par regroupement en boîte englobante et tracé polyligne unique.
+* 🎨 Progression **orange vif pendant l'exécution puis verte à 100 %** et **compte rendu HTML structuré** avec encadrés colorés et listes à puces lisibles (`ui/execution_audit_dialog.py`).
+* 🎨 Exécution séquentielle distincte des **5 étapes** (`3 → 4 → 5`) avec surbrillance orange pastel sur l'étape active au fur et à mesure de l'avancement (`v2.8.1`).
+* 💾 **Persistance automatique de la liste des collègues** (`teachers_lines` dans `config_user.json` — `v2.9.0`) : la liste des enseignants importée ou saisie manuellement est conservée d'une session à l'autre et mise à jour automatiquement lors de l'import, de l'effacement (**✕**) ou de la fermeture.
+* 🗑️ Ajout d'un **bouton de réinitialisation rapide (`🗑️`)** à côté du compteur de formes dans la carte 5 (`ui/main_window.py` — `v2.9.1`) pour supprimer toutes les zones tracées en un clic (avec confirmation).
+
+## [v2.5.0] — Édition Pure Daylight & Audit RGPD
+- Interface claire ergonomique en 5 cartes numérotées avec info-bulles riches.
+- Déduplication exacte (SHA-256) et par élève (suppression des 2e/3e+ bulletins).
+- Caviardage irréversible PyMuPDF (`apply_redactions`) et purge physique des images embarquées.
+- Visionneuse d'audit côte à côte (Original vs Anonymisé) et journal technique consultable.

@@ -19,3 +19,6 @@ python main.py
 
 ## Compilation portable Windows
 Exécuter `build_windows.bat` sur Windows pour générer `dist\bulletin-rgpd.exe`. Le fichier `config_user.json` est enregistré automatiquement à côté de l'exécutable.
+
+## 📜 Historique des versions
+Consultez le fichier [CHANGELOG.md](CHANGELOG.md) pour le détail complet des évolutions.
