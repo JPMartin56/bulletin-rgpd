@@ -1,0 +1,54 @@
+name: Build Windows Portable (.exe)
+
+on:
+  push:
+    branches: [main, master]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Récupération du dépôt
+        uses: actions/checkout@v4
+
+      - name: Installation de Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Installation des dépendances et de PyInstaller
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Lecture de la version depuis config.py
+        id: meta
+        shell: pwsh
+        run: |
+          $ver = python -c "import config; print(config.APP_VERSION)"
+          echo "app_version=$ver" >> $env:GITHUB_OUTPUT
+          echo "Compilation de bulletin-rgpd-$ver.exe"
+
+      - name: Compilation PyInstaller (--onefile --windowed)
+        run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name "bulletin-rgpd-${{ steps.meta.outputs.app_version }}" main.py
+
+      - name: Publication de l'artefact Windows portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: bulletin-rgpd-windows-${{ steps.meta.outputs.app_version }}
+          path: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}.exe
+          retention-days: 30
+
+      - name: Attachement à la Release GitHub (si tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}.exe
