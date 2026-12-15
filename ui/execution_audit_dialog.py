@@ -64,7 +64,7 @@ class ExecutionAuditDialog(QDialog):
         self.roster_count: int = 0
         self.setWindowTitle(f"Exécution & Rapport d'audit RGPD ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
-        self.setMinimumSize(880, 700)
+        self.setFixedSize(900, 720)
         self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
         self._step_labels: dict[int, tuple[QLabel, QLabel]] = {}
         self._build_ui()
@@ -121,8 +121,10 @@ class ExecutionAuditDialog(QDialog):
         for idx, label_txt in STEP_TITLES.items():
             row = QHBoxLayout()
             lbl_step = QLabel(f"⏳  {label_txt}")
-            lbl_step.setStyleSheet("font-weight: 600; font-size: 13px; color: #475569; border: none;")
+            lbl_step.setFixedHeight(26)
+            lbl_step.setStyleSheet("font-weight: 600; font-size: 13px; color: #475569; padding: 2px 8px; border: none;")
             lbl_detail = QLabel("En attente")
+            lbl_detail.setFixedHeight(26)
             lbl_detail.setStyleSheet("font-size: 12px; color: #94a3b8; border: none;")
             row.addWidget(lbl_step)
             row.addStretch()
@@ -253,7 +255,8 @@ class ExecutionAuditDialog(QDialog):
         self._set_progress_theme(completed=True)
         self.header_title.setText("✅ Traitement RGPD terminé avec succès")
         self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #15803d;")
-        self.header_sub.setText(f"📄 Fichier généré : {report.output_file}")
+        self.header_sub.setText(f"📄 Fichier généré : {report.output_file.name}")
+        self.header_sub.setToolTip(str(report.output_file))
 
         dup_total = len(report.exact_duplicates_removed) + len(report.student_duplicates_removed)
         self.val_pages.setText(f"📄  {report.total_pages_final}/{report.total_pages_initial}")
