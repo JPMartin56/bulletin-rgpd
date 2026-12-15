@@ -145,5 +145,12 @@
     "status": "ok",
     "ver": "v2.7.0",
     "note": "Implémenté dans ui/template_editor.py et core/pdf_anonymizer.py avec caviardage réel PyMuPDF"
+  },
+  {
+    "id": "CDC-21",
+    "title": "Accélération 20× de la gomme vectorielle, progression orange->verte et rapport HTML structuré",
+    "status": "ok",
+    "ver": "v2.8.0",
+    "note": "Fusion polyligne dans core/pdf_anonymizer.py et QTextBrowser HTML dans ui/execution_audit_dialog.py"
   }
 ]

@@ -316,9 +316,10 @@ def _apply_true_redactions(
             r_norm = float(item.get("radius", 0.015))
             rad = max(3.0, r_norm * page_w)
             pts = [pymupdf.Point(pt[0] * page_w, pt[1] * page_h) for pt in coords]
-            for pt in pts:
-                box = pymupdf.Rect(pt.x - rad, pt.y - rad, pt.x + rad, pt.y + rad)
-                page.add_redact_annot(box, text="", fill=(0, 0, 0), text_color=(1, 1, 1))
+            xs = [p.x for p in pts]
+            ys = [p.y for p in pts]
+            bbox = pymupdf.Rect(min(xs) - rad, min(ys) - rad, max(xs) + rad, max(ys) + rad)
+            page.add_redact_annot(bbox, text="", fill=(0, 0, 0), text_color=(1, 1, 1))
             overlay_shapes.append({"kind": "eraser", "pts": pts, "rad": rad})
             count += 1
 
@@ -346,8 +347,12 @@ def _apply_true_redactions(
                     sh.draw_polyline(ov["pts"] + [ov["pts"][0]])
                     sh.finish(color=(0, 0, 0), fill=(0, 0, 0), closePath=True)
                 elif ov["kind"] == "eraser":
-                    for pt in ov["pts"]:
-                        sh.draw_circle(pt, ov["rad"])
+                    pts = ov["pts"]
+                    if len(pts) == 1:
+                        sh.draw_circle(pts[0], ov["rad"])
                         sh.finish(color=(0, 0, 0), fill=(0, 0, 0))
+                    else:
+                        sh.draw_polyline(pts)
+                        sh.finish(color=(0, 0, 0), width=ov["rad"] * 2, lineCap=1, lineJoin=1)
             sh.commit()
     return count

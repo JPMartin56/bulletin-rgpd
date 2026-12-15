@@ -1,6 +1,7 @@
-"""Dialogue unifié combinant progression en direct (5 étapes) et rapport d'audit RGPD."""
+"""Dialogue unifié combinant progression en direct (orange -> vert) et rapport HTML."""
 
-# Imports standards et PyQt6 pour le suivi et le bilan d'exécution
+# Imports standards et PyQt6 pour le suivi et le bilan visuel RGPD
+import html
 from pathlib import Path
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QGuiApplication
@@ -11,9 +12,9 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QMessageBox,
-    QPlainTextEdit,
     QProgressBar,
     QPushButton,
+    QTextBrowser,
     QVBoxLayout,
     QWidget,
 )
@@ -55,7 +56,7 @@ def _make_stat_tile(icon: str, label: str, bg: str, border: str, fg: str) -> tup
     return tile, val_lbl
 
 class ExecutionAuditDialog(QDialog):
-    """Fenêtre unifiée : progression des 5 étapes puis rapport d'audit complet."""
+    """Fenêtre unifiée : progression orange en cours -> verte à la fin + rapport HTML."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
@@ -63,18 +64,27 @@ class ExecutionAuditDialog(QDialog):
         self.roster_count: int = 0
         self.setWindowTitle(f"Exécution & Rapport d'audit RGPD ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
-        self.setMinimumSize(860, 680)
+        self.setMinimumSize(880, 700)
         self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
         self._step_labels: dict[int, tuple[QLabel, QLabel]] = {}
         self._build_ui()
 
+    def _set_progress_theme(self, completed: bool) -> None:
+        """Passe la barre de progression en orange (en cours) ou vert (terminé)."""
+        chunk_color = "#16a34a" if completed else "#e05a2b"
+        border_color = "#86efac" if completed else "#fdba74"
+        self.progress_bar.setStyleSheet(
+            f"QProgressBar {{ background-color: #ffffff; border: 2px solid {border_color}; "
+            f"border-radius: 8px; text-align: center; font-weight: 800; color: #0f172a; }}"
+            f"QProgressBar::chunk {{ background-color: {chunk_color}; border-radius: 6px; }}"
+        )
+
     def _build_ui(self) -> None:
-        """Construit la vue unifiée (Progression + Tuiles + Bilan + Vérification)."""
+        """Construit la vue unifiée (Progression + Tuiles + Rapport HTML + Vérification)."""
         root = QVBoxLayout(self)
         root.setContentsMargins(20, 16, 20, 16)
         root.setSpacing(12)
 
-        # En-tête dynamique
         header = QHBoxLayout()
         header.setSpacing(12)
         badge = QLabel()
@@ -85,7 +95,7 @@ class ExecutionAuditDialog(QDialog):
         col = QVBoxLayout()
         col.setSpacing(2)
         self.header_title = QLabel("⚡ Exécution du pipeline d'anonymisation RGPD...")
-        self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
+        self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #c2410c;")
         self.header_sub = QLabel("Traitement en cours, veuillez patienter...")
         self.header_sub.setStyleSheet("font-size: 12px; color: #475569;")
         col.addWidget(self.header_title)
@@ -93,26 +103,20 @@ class ExecutionAuditDialog(QDialog):
         header.addLayout(col)
         root.addLayout(header)
 
-        # Barre de progression globale
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
-        self.progress_bar.setMinimumHeight(22)
-        self.progress_bar.setStyleSheet(
-            "QProgressBar { background-color: #ffffff; border: 1px solid #cbd5e1; "
-            "border-radius: 8px; text-align: center; font-weight: 700; color: #0f172a; }"
-            "QProgressBar::chunk { background-color: #e05a2b; border-radius: 7px; }"
-        )
+        self.progress_bar.setMinimumHeight(24)
+        self._set_progress_theme(completed=False)
         root.addWidget(self.progress_bar)
 
-        # Carte 1 : Checklist des 5 étapes (largeur généreuse, aucune troncature)
         steps_card = QFrame()
         steps_card.setStyleSheet(
             "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
         )
         steps_lay = QVBoxLayout(steps_card)
         steps_lay.setContentsMargins(16, 12, 16, 12)
-        steps_lay.setSpacing(8)
+        steps_lay.setSpacing(7)
 
         for idx, label_txt in STEP_TITLES.items():
             row = QHBoxLayout()
@@ -128,7 +132,6 @@ class ExecutionAuditDialog(QDialog):
 
         root.addWidget(steps_card)
 
-        # Rangée des 4 tuiles statistiques (remplie dès la fin du pipeline)
         tiles_row = QHBoxLayout()
         tiles_row.setSpacing(10)
         t_pages, self.val_pages = _make_stat_tile("📄", "Pages conservées", "#ffffff", "#cbd5e1", "#0f172a")
@@ -141,24 +144,24 @@ class ExecutionAuditDialog(QDialog):
         tiles_row.addWidget(t_reds)
         root.addLayout(tiles_row)
 
-        # Carte 2 : Rapport d'audit détaillé et contrôle de la classe
         report_card = QFrame()
         report_card.setStyleSheet(
             "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
         )
         rep_lay = QVBoxLayout(report_card)
         rep_lay.setContentsMargins(14, 12, 14, 12)
-        self.details_view = QPlainTextEdit()
-        self.details_view.setReadOnly(True)
-        self.details_view.setPlaceholderText("Le bilan détaillé et le contrôle d'effectif s'afficheront ici...")
+        self.details_view = QTextBrowser()
+        self.details_view.setOpenExternalLinks(False)
+        self.details_view.setHtml(
+            "<div style='color:#64748b; padding:12px;'>⏳ Génération du bilan d'audit RGPD en cours...</div>"
+        )
         self.details_view.setStyleSheet(
-            "QPlainTextEdit { background-color: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0;"
-            "border-radius: 8px; padding: 8px; font-size: 13px; }"
+            "QTextBrowser { background-color: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0;"
+            "border-radius: 8px; padding: 10px; font-size: 13px; }"
         )
         rep_lay.addWidget(self.details_view)
         root.addWidget(report_card, stretch=1)
 
-        # Barre inférieure d'actions (activée à la fin du traitement)
         footer = QHBoxLayout()
         self.btn_copy = QPushButton("📋 Copier le bilan")
         self.btn_copy.setEnabled(False)
@@ -187,7 +190,7 @@ class ExecutionAuditDialog(QDialog):
         root.addLayout(footer)
 
     def _on_progress(self, step: int, status: str, pct: int, detail: str) -> None:
-        """Met à jour la barre de progression et chaque étape en direct."""
+        """Met à jour la barre de progression orange et chaque étape en direct."""
         self.progress_bar.setValue(pct)
         if step in self._step_labels:
             lbl_step, lbl_detail = self._step_labels[step]
@@ -212,8 +215,9 @@ class ExecutionAuditDialog(QDialog):
         settings: AppSettings,
         teachers: list[StudentRecord],
     ) -> AuditReport:
-        """Exécute les 5 étapes en direct puis affiche le rapport final dans la même fenêtre."""
+        """Exécute les 5 étapes en orange puis affiche le bilan vert et le rapport HTML."""
         self.roster_count = len(roster)
+        self._set_progress_theme(completed=False)
         self.show()
         QApplication.processEvents()
 
@@ -245,8 +249,10 @@ class ExecutionAuditDialog(QDialog):
         self.exec()
 
     def _populate_final_report(self, report: AuditReport) -> None:
-        """Remplit les tuiles, le bilan détaillé et déverrouille les boutons finaux."""
+        """Bascule au vert et affiche un bilan HTML structuré avec badges et puces."""
+        self._set_progress_theme(completed=True)
         self.header_title.setText("✅ Traitement RGPD terminé avec succès")
+        self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #15803d;")
         self.header_sub.setText(f"📄 Fichier généré : {report.output_file}")
 
         dup_total = len(report.exact_duplicates_removed) + len(report.student_duplicates_removed)
@@ -255,30 +261,50 @@ class ExecutionAuditDialog(QDialog):
         self.val_imgs.setText(f"🖼️  {report.images_removed_count}")
         self.val_reds.setText(f"⬛  {report.redactions_applied_count}")
 
-        lines = [
-            f"• Pages initiales : {report.total_pages_initial}  →  Pages finales : {report.total_pages_final}",
-            f"• Doublons exacts supprimés : {len(report.exact_duplicates_removed)} ({report.exact_duplicates_removed or 'aucun'})",
-            f"• Doublons d'un même élève (2e, 3e+) : {len(report.student_duplicates_removed)} ({', '.join(report.student_duplicates_removed) or 'aucun'})",
-            f"• Images supprimées définitivement : {report.images_removed_count}",
-            f"• Zones caviardées (glyphs + aperçu) : {report.redactions_applied_count}",
-            "",
-        ]
-        if self.roster_count > 0:
-            lines.append(
-                f"📋 Contrôle liste officielle : {len(report.matched_students)} / {self.roster_count} élèves trouvés"
-            )
-            if report.missing_students:
-                lines.append("⚠️ ÉLÈVES MANQUANTS DANS LE PDF :")
-                for missing in report.missing_students:
-                    lines.append(f"   - {missing}")
-            else:
-                lines.append("🎉 Aucun élève manquant : la classe est complète.")
-            if report.unmatched_pages:
-                lines.append(f"ℹ️ Pages sans correspondance dans la liste : {report.unmatched_pages}")
-        else:
-            lines.append("ℹ️ Aucune liste d'élèves fournie (contrôle des manquants ignoré).")
+        # Construction d'un rapport HTML clair, coloré et agréable à lire
+        blocks: list[str] = ["<div style='font-family: sans-serif; line-height: 1.5;'>"]
 
-        self.details_view.setPlainText("\n".join(lines))
+        # Encadré contrôle de complétude de la classe
+        if self.roster_count > 0:
+            if report.missing_students:
+                missing_items = "".join(
+                    f"<li><b>{html.escape(m)}</b></li>" for m in report.missing_students
+                )
+                blocks.append(
+                    f"<div style='background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                    f"<b style='color:#b91c1c;'>⚠️ Élèves manquants ({len(report.matched_students)}/{self.roster_count} trouvés) :</b>"
+                    f"<ul style='margin:4px 0 0 18px; color:#7f1d1d;'>{missing_items}</ul></div>"
+                )
+            else:
+                blocks.append(
+                    f"<div style='background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                    f"<b style='color:#15803d;'>🎉 Classe complète : {len(report.matched_students)} / {self.roster_count} élèves trouvés (0 manquant)</b></div>"
+                )
+
+        # Liste détaillée des doublons d'élèves retirés
+        if report.student_duplicates_removed:
+            dup_lis = "".join(
+                f"<li>{html.escape(d)}</li>" for d in report.student_duplicates_removed
+            )
+            blocks.append(
+                f"<div style='background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                f"<b style='color:#c2410c;'>👥 Bulletins en double retirés ({len(report.student_duplicates_removed)}) :</b>"
+                f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{dup_lis}</ul></div>"
+            )
+
+        # Synthèse technique des opérations
+        blocks.append(
+            f"<div style='background:#ffffff; border:1px solid #e2e8f0; padding:8px 12px; border-radius:6px;'>"
+            f"<b>📊 Synthèse technique :</b>"
+            f"<ul style='margin:4px 0 0 18px; color:#334155;'>"
+            f"<li>Pages initiales : <b>{report.total_pages_initial}</b> → Pages finales : <b>{report.total_pages_final}</b></li>"
+            f"<li>Pages strictement identiques supprimées : <b>{len(report.exact_duplicates_removed)}</b></li>"
+            f"<li>Images purgées définitivement : <b>{report.images_removed_count}</b></li>"
+            f"<li>Zones détruites dans le flux PDF : <b>{report.redactions_applied_count}</b></li>"
+            f"</ul></div></div>"
+        )
+
+        self.details_view.setHtml("".join(blocks))
         self.btn_copy.setEnabled(True)
         self.btn_verify.setEnabled(True)
         self.btn_close.setEnabled(True)
