@@ -66,8 +66,7 @@ def test_roster_parsing_variants(tmp_path: Path) -> None:
 
     csv_file = tmp_path / "classe.csv"
     csv_file.write_text("BERNARD,Inès\n", encoding="latin-1")
-    file_loader = getattr(roster_mod, 'load_roster_file', None) or getattr(roster_mod, 'read_roster_file')
-    from_file = file_loader(csv_file)
+    from_file = roster_mod.dataclass(csv_file)
     assert len(from_file) == 1
     assert from_file[0].full_name == "BERNARD Inès"
 
