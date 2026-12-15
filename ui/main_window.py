@@ -215,7 +215,7 @@ class MainWindow(QMainWindow):
         self.school_lines_edit = QPlainTextEdit()
         self.school_lines_edit.setAcceptDrops(False)
         self.school_lines_edit.setMaximumHeight(115)
-        self.school_lines_edit.setPlaceholderText("Collège Jean Moulin\n12 rue de la République\n56700 HENNEBONT")
+        self.school_lines_edit.setPlaceholderText("Collège Jean Moulin\n12 rue de la République\n75000 PARIS")
         school_layout.addWidget(self.school_lines_edit)
         bottom_cards.addWidget(school_box, stretch=1)
 
