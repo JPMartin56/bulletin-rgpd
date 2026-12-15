@@ -1,0 +1,68 @@
+name: Build Releases (Windows & Linux)
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - id: meta
+        shell: pwsh
+        run: |
+          $ver = python -c "import config; print(config.APP_VERSION)"
+          echo "app_version=$ver" >> $env:GITHUB_OUTPUT
+      - run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name "bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows" main.py
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows
+          path: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows.exe
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows.exe
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: "pip"
+      - run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+      - id: meta
+        run: |
+          ver=$(python -c "import config; print(config.APP_VERSION)")
+          echo "app_version=${ver}" >> "$GITHUB_OUTPUT"
+      - run: |
+          pyinstaller --noconfirm --clean --onefile --windowed --name "bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64" main.py
+          chmod +x "dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
+          path: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
