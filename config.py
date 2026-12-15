@@ -11,7 +11,7 @@ import sys
 # ==============================================================================
 # CONSTANTES DE VERSIONNING (PIVOT GIT & BACKUP MANAGER)
 # ==============================================================================
-APP_VERSION = "v2.8.2"
+APP_VERSION = "v2.9.0"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
@@ -61,6 +61,8 @@ class AppSettings:
     ui_font_size: int = 15
     # Données exactes de l'établissement saisies par l'utilisateur (1 élément par ligne)
     school_lines: list[str] = field(default_factory=list)
+    # Liste persistante des collègues (enseignants) à caviarder
+    teachers_lines: list[str] = field(default_factory=list)
     # Mots-clés génériques d'établissement / adresse
     school_keywords: list[str] = field(
         default_factory=lambda: [
@@ -104,6 +106,7 @@ class AppSettings:
                 deduplicate_by_student=bool(data.get("deduplicate_by_student", True)),
                 ui_font_size=int(data.get("ui_font_size", 15)),
                 school_lines=list(data.get("school_lines", [])),
+                teachers_lines=list(data.get("teachers_lines", [])),
                 school_keywords=list(data.get("school_keywords", cls().school_keywords)),
                 redaction_label=str(data.get("redaction_label", "[ANONYMISÉ RGPD]")),
                 custom_zones=list(data.get("custom_zones", [])),
@@ -126,6 +129,7 @@ class AppSettings:
             "deduplicate_by_student": self.deduplicate_by_student,
             "ui_font_size": self.ui_font_size,
             "school_lines": self.school_lines,
+            "teachers_lines": self.teachers_lines,
             "school_keywords": self.school_keywords,
             "redaction_label": self.redaction_label,
             "custom_zones": self.custom_zones,

@@ -152,5 +152,12 @@
     "status": "ok",
     "ver": "v2.8.2",
     "note": "Taille fixe 900x720 et hauteur verrouillée sur les 5 lignes d'étapes"
+  },
+  {
+    "id": "CDC-22",
+    "title": "Persistance automatique de la liste des collègues dans config_user.json",
+    "status": "ok",
+    "ver": "v2.9.0",
+    "note": "Sauvegarde et restauration automatique de teachers_lines à l'import, à l'exécution et à la fermeture"
   }
 ]

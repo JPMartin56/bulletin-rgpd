@@ -348,6 +348,7 @@ class MainWindow(QMainWindow):
         self.chk_contacts.setChecked(self.settings.redact_contacts)
         self.chk_student_addr.setChecked(self.settings.redact_student_address)
         self.school_lines_edit.setPlainText("\n".join(self.settings.school_lines))
+        self.teachers_edit.setPlainText("\n".join(self.settings.teachers_lines))
         self.redaction_label_edit.setText(self.settings.redaction_label)
         self._refresh_zones_badge()
 
@@ -362,6 +363,9 @@ class MainWindow(QMainWindow):
         self.settings.redact_student_address = self.chk_student_addr.isChecked()
         self.settings.school_lines = [
             line.strip() for line in self.school_lines_edit.toPlainText().splitlines() if line.strip()
+        ]
+        self.settings.teachers_lines = [
+            line.strip() for line in self.teachers_edit.toPlainText().splitlines() if line.strip()
         ]
         self.settings.redaction_label = self.redaction_label_edit.text().strip() or "[ANONYMISÉ RGPD]"
         self.settings.save()
@@ -409,6 +413,8 @@ class MainWindow(QMainWindow):
             teachers = load_roster_csv(dropped_path)
             self.teachers_edit.setPlainText("\n".join(t.full_name for t in teachers))
             self.teachers_drop_zone.set_loaded_csv(dropped_path, len(teachers))
+            self.settings.teachers_lines = [t.full_name for t in teachers]
+            self.settings.save()
         except ValueError as err:
             QMessageBox.warning(self, "Erreur d'import CSV", str(err))
 
@@ -563,5 +569,12 @@ class MainWindow(QMainWindow):
         self.roster_edit.clear()
 
     def _clear_teachers_roster(self) -> None:
-        """Efface la liste des collègues."""
+        """Efface la liste des collègues et met à jour la sauvegarde locale."""
         self.teachers_edit.clear()
+        self.settings.teachers_lines = []
+        self.settings.save()
+
+    def closeEvent(self, event) -> None:  # type: ignore[override]
+        """Sauvegarde les réglages, données établissement et collègues à la fermeture."""
+        self._save_ui_into_settings()
+        super().closeEvent(event)
