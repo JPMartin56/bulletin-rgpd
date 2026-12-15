@@ -264,7 +264,24 @@ class MainWindow(QMainWindow):
             "border-radius: 7px; padding: 4px 10px; font-weight: 700; font-size: 12px;"
         )
         zone_bar.addWidget(self.btn_zones)
+        self.btn_clear_shapes = QPushButton("🗑️")
+        self.btn_clear_shapes.setFixedSize(32, 32)
+        self.btn_clear_shapes.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_clear_shapes.setToolTip(
+            _fmt_tip(
+                "🗑️ Réinitialiser les formes tracées",
+                "Supprime toutes les formes géométriques (rectangles, cercles, polygones, gomme) enregistrées.",
+            )
+        )
+        self.btn_clear_shapes.setStyleSheet(
+            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
+            "border-radius: 7px; padding: 0px; font-size: 14px; }"
+            "QPushButton:hover:enabled { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
+            "QPushButton:disabled { background-color: #f8fafc; color: #cbd5e1; border-color: #e2e8f0; }"
+        )
+        self.btn_clear_shapes.clicked.connect(self._clear_all_shapes)
         zone_bar.addWidget(self.lbl_zones_count)
+        zone_bar.addWidget(self.btn_clear_shapes)
         opt_layout.addLayout(zone_bar)
         bottom_cards.addWidget(opt_box, stretch=1)
         root.addLayout(bottom_cards)
@@ -517,10 +534,29 @@ class MainWindow(QMainWindow):
         AuditViewerDialog(Path(out_str), self).exec()
 
     def _refresh_zones_badge(self) -> None:
-        """Met à jour le compteur visuel de formes géométriques définies."""
+        """Met à jour le compteur visuel de formes géométriques et l'état du bouton 🗑️."""
         total = len(self.settings.custom_shapes) + len(self.settings.custom_zones)
         self.lbl_zones_count.setText(f"{total} forme(s)")
+        if hasattr(self, "btn_clear_shapes"):
+            self.btn_clear_shapes.setEnabled(total > 0)
 
+    def _clear_all_shapes(self) -> None:
+        """Efface toutes les formes géométriques sauvegardées après confirmation."""
+        total = len(self.settings.custom_shapes) + len(self.settings.custom_zones)
+        if total == 0:
+            return
+        reply = QMessageBox.question(
+            self,
+            "Réinitialiser les formes",
+            f"Voulez-vous supprimer les {total} forme(s) géométrique(s) enregistrée(s) ?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No,
+        )
+        if reply == QMessageBox.StandardButton.Yes:
+            self.settings.custom_shapes = []
+            self.settings.custom_zones = []
+            self.settings.save()
+            self._refresh_zones_badge()
     def _save_settings_with_feedback(self) -> None:
         """Ouvre le dialogue Paramètres généraux et applique les changements."""
         self._save_ui_into_settings()

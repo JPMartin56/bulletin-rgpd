@@ -143,8 +143,8 @@
     "id": "CDC-20",
     "title": "Éditeur visuel multi-formes (Rectangle, Cercle, Polygone, Gomme et Suppression au clic)",
     "status": "ok",
-    "ver": "v2.7.0",
-    "note": "Implémenté dans ui/template_editor.py et core/pdf_anonymizer.py avec caviardage réel PyMuPDF"
+    "ver": "v2.9.1",
+    "note": "Éditeur multi-formes + bouton 🗑️ de réinitialisation rapide à côté du compteur dans la carte 5"
   },
   {
     "id": "CDC-21",
