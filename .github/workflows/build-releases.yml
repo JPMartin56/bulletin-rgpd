@@ -1,87 +1,138 @@
+# ==============================================================================
+# Workflow GitHub Actions : Tests RGPD & Compilation Multiplateforme Portable
+# Déclenché uniquement lors de la création d'un tag de version (v*) ou à la main.
+# ==============================================================================
+
 name: Build Releases (Windows & Linux)
 
 on:
+  # Déclenchement automatique uniquement sur les tags de version (ex: v2.9.2)
   push:
-        tags: ["v*"]
+    tags:
+      - "v*"
+  # Permet aussi de lancer manuellement le workflow depuis l'onglet Actions de GitHub
   workflow_dispatch:
 
+# Autorise GitHub Actions à créer une Release et y joindre les binaires compilés
 permissions:
   contents: write
 
 jobs:
+  # ----------------------------------------------------------------------------
+  # JOB 1 : Validation qualité et conformité RGPD avant toute compilation
+  # ----------------------------------------------------------------------------
   test-rgpd:
     name: Tests automatisés RGPD (pytest)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - name: Récupération du code source
+        uses: actions/checkout@v5
+
+      - name: Configuration de Python 3.12 et du cache pip
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
-      - name: Installation des dépendances et pytest
+
+      - name: Installation des dépendances et de pytest
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pytest
-      - name: Exécution des tests RGPD
+
+      - name: Exécution de la suite de tests RGPD
         run: pytest -v
 
+  # ----------------------------------------------------------------------------
+  # JOB 2 : Compilation de l'exécutable autonome Windows (.exe)
+  # ----------------------------------------------------------------------------
   build-windows:
     name: Build Windows Portable (.exe)
-    needs: test-rgpd
+    needs: test-rgpd  # Attend le succès des tests RGPD
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - name: Récupération du code source
+        uses: actions/checkout@v5
+
+      - name: Configuration de Python 3.12 et du cache pip
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
-      - run: |
+
+      - name: Installation des dépendances et de PyInstaller
+        run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
-      - id: meta
+
+      - name: Extraction du numéro de version depuis config.py
+        id: meta
         shell: pwsh
         run: |
           $ver = python -c "import config; print(config.APP_VERSION)"
           echo "app_version=$ver" >> $env:GITHUB_OUTPUT
-      - run: |
+
+      - name: Génération de l'exécutable Windows autonome (--onefile --windowed)
+        run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name "bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows" main.py
-      - uses: actions/upload-artifact@v5
+
+      - name: Sauvegarde de l'artefact Windows dans l'exécution Actions
+        uses: actions/upload-artifact@v5
         with:
           name: bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows
           path: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows.exe
-      - if: startsWith(github.ref, 'refs/tags/v')
+
+      - name: Publication de l'exécutable Windows dans la GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows.exe
 
+  # ----------------------------------------------------------------------------
+  # JOB 3 : Compilation du binaire autonome Linux (x86_64)
+  # ----------------------------------------------------------------------------
   build-linux:
     name: Build Linux Portable (x86_64)
-    needs: test-rgpd
+    needs: test-rgpd  # Attend le succès des tests RGPD
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
-      - run: |
+      - name: Récupération du code source
+        uses: actions/checkout@v5
+
+      - name: Installation des bibliothèques graphiques système requises par Qt
+        run: |
           sudo apt-get update
           sudo apt-get install -y libegl1 libgl1 libxkbcommon-x11-0 libxcb-cursor0
-      - uses: actions/setup-python@v6
+
+      - name: Configuration de Python 3.12 et du cache pip
+        uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: "pip"
-      - run: |
+
+      - name: Installation des dépendances et de PyInstaller
+        run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt pyinstaller
-      - id: meta
+
+      - name: Extraction du numéro de version depuis config.py
+        id: meta
         run: |
           ver=$(python -c "import config; print(config.APP_VERSION)")
           echo "app_version=${ver}" >> "$GITHUB_OUTPUT"
-      - run: |
+
+      - name: Génération du binaire Linux autonome et attribution des droits d'exécution
+        run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name "bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64" main.py
           chmod +x "dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64"
-      - uses: actions/upload-artifact@v5
+
+      - name: Sauvegarde de l'artefact Linux dans l'exécution Actions
+        uses: actions/upload-artifact@v5
         with:
           name: bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
           path: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
-      - if: startsWith(github.ref, 'refs/tags/v')
+
+      - name: Publication du binaire Linux dans la GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           files: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
