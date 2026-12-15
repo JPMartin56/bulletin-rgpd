@@ -197,12 +197,12 @@ class ExecutionAuditDialog(QDialog):
             base_title = STEP_TITLES[step]
             if status == "running":
                 lbl_step.setText(f"🔄  {base_title}")
-                lbl_step.setStyleSheet("font-weight: 700; font-size: 13px; color: #c2410c; border: none;")
+                lbl_step.setStyleSheet("font-weight: 800; font-size: 13px; color: #c2410c; background-color: #fff7ed; padding: 3px 8px; border-radius: 6px;")
                 lbl_detail.setText(detail)
                 lbl_detail.setStyleSheet("font-size: 12px; color: #c2410c; border: none;")
             else:
                 lbl_step.setText(f"✅  {base_title}")
-                lbl_step.setStyleSheet("font-weight: 700; font-size: 13px; color: #15803d; border: none;")
+                lbl_step.setStyleSheet("font-weight: 700; font-size: 13px; color: #15803d; background: transparent; padding: 3px 8px;")
                 lbl_detail.setText(detail)
                 lbl_detail.setStyleSheet("font-size: 12px; font-weight: 600; color: #15803d; border: none;")
         QApplication.processEvents()
@@ -242,7 +242,7 @@ class ExecutionAuditDialog(QDialog):
         self.progress_bar.setValue(100)
         for idx, (lbl_step, lbl_detail) in self._step_labels.items():
             lbl_step.setText(f"✅  {STEP_TITLES[idx]}")
-            lbl_step.setStyleSheet("font-weight: 700; font-size: 13px; color: #15803d; border: none;")
+            lbl_step.setStyleSheet("font-weight: 700; font-size: 13px; color: #15803d; background: transparent; padding: 3px 8px;")
             lbl_detail.setText("Validé")
             lbl_detail.setStyleSheet("font-size: 12px; font-weight: 600; color: #15803d; border: none;")
         self._populate_final_report(report)

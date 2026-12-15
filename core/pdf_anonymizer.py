@@ -1,4 +1,4 @@
-"""Moteur de caviardage réel RGPD multi-étapes avec progression temps réel."""
+"""Moteur de caviardage réel RGPD séquentiel en 5 étapes avec progression temps réel."""
 
 # Imports standards et PyMuPDF pour le pipeline séquentiel RGPD
 from collections.abc import Callable
@@ -53,7 +53,7 @@ def process_bulletins_pdf(
     apply_custom_zones: bool = True,
     progress_cb: ProgressCallback | None = None,
 ) -> AuditReport:
-    """Exécute les 5 étapes RGPD avec notification de progression en direct."""
+    """Exécute séquentiellement les 5 étapes RGPD avec surbrillance en direct."""
     teacher_list = teachers or []
     report = AuditReport(source_file=input_pdf, output_file=output_pdf)
     doc = pymupdf.open(str(input_pdf))
@@ -84,7 +84,7 @@ def process_bulletins_pdf(
     )
 
     # ÉTAPE 2 : Détection et suppression des doublons d'un même élève (2e, 3e+...)
-    _notify(progress_cb, 2, "running", 25, "Recherche des bulletins en double par élève...")
+    _notify(progress_cb, 2, "running", 24, "Recherche des bulletins en double par élève...")
     seen_student_keys: set[str] = set()
     student_dup_indices: list[int] = []
     if settings.deduplicate_by_student and roster:
@@ -113,19 +113,14 @@ def process_bulletins_pdf(
         f"{len(report.student_duplicates_removed)} doublon(s) par élève retiré(s) ({report.total_pages_final} p. restantes)",
     )
 
-    # ÉTAPES 3, 4, 5 sur chaque page conservée
     found_student_keys: set[str] = set()
     total_pages = max(1, len(doc))
 
-    _notify(progress_cb, 3, "running", 45, "Caviardage des noms élèves et collègues...")
-    _notify(progress_cb, 4, "running", 45, "Purge physique des photos et logos...")
-    _notify(progress_cb, 5, "running", 45, "Suppression téléphones, emails, établissement et zones...")
-
+    # ÉTAPE 3 : Caviardage exclusif des noms des élèves et des collègues
+    _notify(progress_cb, 3, "running", 42, "Caviardage des noms élèves et collègues...")
     for idx in range(len(doc)):
         page = doc[idx]
-        raw_text = page.get_text("text")
-        norm_page = normalize_text(raw_text)
-
+        norm_page = normalize_text(page.get_text("text"))
         page_students = _match_people_on_page(norm_page, roster)
         if page_students:
             for student in page_students:
@@ -135,35 +130,41 @@ def process_bulletins_pdf(
         elif roster:
             report.unmatched_pages.append(idx + 1)
 
-        if settings.remove_all_images:
-            report.images_removed_count += _purge_page_images(doc, page)
-
-        terms = _collect_redaction_terms(
-            raw_text=raw_text,
-            page_students=page_students,
-            all_roster=roster,
-            teachers=teacher_list,
-            settings=settings,
+        name_terms = _collect_people_terms(page_students, roster, teacher_list, settings)
+        report.redactions_applied_count += _apply_true_redactions(
+            page=page, terms=name_terms, replacement=settings.redaction_label
         )
-        shapes = _merged_shapes(settings) if apply_custom_zones else []
+        _notify(progress_cb, 3, "running", 42 + int(((idx + 1) / total_pages) * 18), f"Page {idx + 1}/{total_pages}...")
+    _notify(progress_cb, 3, "done", 60, f"{len(report.matched_students)} élève(s) et collègues anonymisés")
+
+    # ÉTAPE 4 : Suppression physique de toutes les images
+    _notify(progress_cb, 4, "running", 62, "Purge physique des photos et logos...")
+    if settings.remove_all_images:
+        for idx in range(len(doc)):
+            report.images_removed_count += _purge_page_images(doc, doc[idx])
+            _notify(progress_cb, 4, "running", 62 + int(((idx + 1) / total_pages) * 16), f"Page {idx + 1}/{total_pages}...")
+    _notify(progress_cb, 4, "done", 78, f"{report.images_removed_count} image(s) purgée(s) définitivement")
+
+    # ÉTAPE 5 : Caviardage téléphones, emails, établissement et zones aperçu
+    _notify(progress_cb, 5, "running", 80, "Suppression téléphones, emails, établissement et zones...")
+    shapes = _merged_shapes(settings) if apply_custom_zones else []
+    for idx in range(len(doc)):
+        page = doc[idx]
+        raw_text = page.get_text("text")
+        extra_terms = _collect_contact_and_school_terms(raw_text, settings)
         report.redactions_applied_count += _apply_true_redactions(
             page=page,
-            terms=terms,
+            terms=extra_terms,
             replacement=settings.redaction_label,
             custom_shapes=shapes,
         )
-
-        pct = 45 + int(((idx + 1) / total_pages) * 50)
         _notify(
             progress_cb,
             5,
             "running",
-            pct,
-            f"Page {idx + 1}/{total_pages} traitée ({report.redactions_applied_count} zones caviardées)...",
+            80 + int(((idx + 1) / total_pages) * 19),
+            f"Page {idx + 1}/{total_pages} ({report.redactions_applied_count} zones)...",
         )
-
-    _notify(progress_cb, 3, "done", 96, f"{len(report.matched_students)} élève(s) et collègues anonymisés")
-    _notify(progress_cb, 4, "done", 97, f"{report.images_removed_count} image(s) purgée(s) définitivement")
     _notify(progress_cb, 5, "done", 99, f"{report.redactions_applied_count} zone(s) détruite(s) dans le flux PDF")
 
     for student in roster:
@@ -220,16 +221,14 @@ def _purge_page_images(doc: pymupdf.Document, page: pymupdf.Page) -> int:
     remaining = len(page.get_images(full=True))
     return max(initial_count - remaining, initial_count)
 
-def _collect_redaction_terms(
-    raw_text: str,
+def _collect_people_terms(
     page_students: list[StudentRecord],
     all_roster: list[StudentRecord],
     teachers: list[StudentRecord],
     settings: AppSettings,
 ) -> list[str]:
-    """Collecte les noms élèves/collègues, téléphones, emails, adresses et établissement."""
+    """Collecte uniquement les noms (et prénoms optionnels) des élèves et collègues."""
     terms: set[str] = set()
-
     target_students = page_students if page_students else all_roster
     for student in target_students:
         if student.last_name:
@@ -243,6 +242,11 @@ def _collect_redaction_terms(
         if not settings.keep_teacher_first_name and teacher.first_name:
             terms.update({teacher.first_name, teacher.first_name.upper(), teacher.first_name.title()})
 
+    return sorted((t for t in terms if len(t.strip()) >= 2), key=len, reverse=True)
+
+def _collect_contact_and_school_terms(raw_text: str, settings: AppSettings) -> list[str]:
+    """Collecte téléphones, emails, adresses et données d'établissement."""
+    terms: set[str] = set()
     for school_line in settings.school_lines:
         clean_s = school_line.strip()
         if len(clean_s) >= 2:
@@ -336,7 +340,6 @@ def _apply_true_redactions(
 
     if count > 0:
         page.apply_redactions(images=pymupdf.PDF_REDACT_IMAGE_REMOVE)
-        # Dessin vectoriel noir net des formes complexes (ellipse, polygone, gomme)
         if overlay_shapes:
             sh = page.new_shape()
             for ov in overlay_shapes:

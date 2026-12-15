@@ -150,7 +150,7 @@
     "id": "CDC-21",
     "title": "Accélération 20× de la gomme vectorielle, progression orange->verte et rapport HTML structuré",
     "status": "ok",
-    "ver": "v2.8.0",
-    "note": "Fusion polyligne dans core/pdf_anonymizer.py et QTextBrowser HTML dans ui/execution_audit_dialog.py"
+    "ver": "v2.8.1",
+    "note": "Exécution séquentielle réelle des 5 étapes avec surbrillance orange étape par étape"
   }
 ]
