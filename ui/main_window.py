@@ -39,6 +39,7 @@ from ui.icon import build_app_icon, ensure_check_mark_png
 from ui.log_dialog import SystemLogDialog
 from ui.missing_files_dialog import MissingFilesDialog
 from ui.settings_dialog import SettingsDialog
+from ui.coffee_easter_egg import BugReportDialog, ChristmasCoffeeDialog
 from ui.template_editor import TemplateEditorDialog
 from ui.tooltips import apply_global_tooltip_theme, fmt_tip
 
@@ -173,6 +174,29 @@ class MainWindow(QMainWindow):
         lbl_app.setStyleSheet("font-size: 19px; font-weight: 800; color: #0f172a;")
         top_bar.addWidget(lbl_app)
         top_bar.addStretch()
+
+        btn_donate = QPushButton("☕ Faire un don")
+        btn_donate.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_donate.setStyleSheet(
+            "QPushButton { background-color: #ef4444; color: #ffffff; border: none;"
+            "border-radius: 15px; padding: 7px 15px; font-weight: 800; font-size: 13px; }"
+            "QPushButton:hover { background-color: #dc2626; color: #ffffff; }"
+        )
+        btn_donate.setToolTip(_fmt_tip("☕ Offrir un café aux collègues", "Un petit clin d'œil de Noël caché vous attend à l'intérieur !"))
+        btn_donate.clicked.connect(lambda: ChristmasCoffeeDialog(self).exec())
+
+        btn_bug = QPushButton("🐞 Signaler un bug")
+        btn_bug.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_bug.setStyleSheet(
+            "QPushButton { background-color: #334155; color: #f8fafc; border: 1px solid #475569;"
+            "border-radius: 15px; padding: 7px 15px; font-weight: 700; font-size: 13px; }"
+            "QPushButton:hover { background-color: #1e293b; color: #ffffff; }"
+        )
+        btn_bug.setToolTip(_fmt_tip("🐞 Signaler un bug ou une idée", "Copie le diagnostic technique sans donnée personnelle et ouvre GitHub Issues."))
+        btn_bug.clicked.connect(lambda: BugReportDialog(self).exec())
+
+        top_bar.addWidget(btn_donate)
+        top_bar.addWidget(btn_bug)
 
         ver_card = QFrame()
         ver_card.setObjectName("VerCapsule")

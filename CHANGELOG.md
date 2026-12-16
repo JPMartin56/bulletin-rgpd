@@ -1,5 +1,11 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.8.0] - 2026-12-16
+
+### Nouveautés & Clin d'œil aux collègues
+- **Pilule `☕ Faire un don`** dans le bandeau supérieur : ouvre le message clin d'œil aux collègues accompagné du mini-jeu d'arcade vectoriel **« 🎅 Mission RGPD de Noël »** (traîneau du Père Noël, score et record sauvegardé).
+- **Pilule `🐞 Signaler un bug`** : génère en un clic un diagnostic technique sans donnée personnelle et ouvre directement [`https://github.com`](https://github.com).
+
 ## [v3.7.2] - 2026-12-16
 
 ### Finitions Ergonomiques & UX
