@@ -1,10 +1,8 @@
 """Clin d'œil aux collègues (mini-jeu de Noël) et signalement de bug pour bulletin-rgpd."""
 
+# Imports standards pour le mini-jeu de Noël et le diagnostic système
 import platform
 import random
-import re
-import subprocess
-from pathlib import Path
 
 import pymupdf
 from PyQt6.QtCore import PYQT_VERSION_STR, QPointF, QRectF, Qt, QTimer, QUrl
@@ -53,18 +51,20 @@ class XmasGameCanvas(QWidget):
         self._timer.timeout.connect(self._tick)
         self._timer.start(25)
 
+    # Lecture du meilleur score enregistré sur le poste
     def _load_best(self) -> int:
         try:
             return int(self._score_file.read_text(encoding="utf-8").strip())
         except Exception:
             return 0
 
+    # Sauvegarde du meilleur score sur le disque
     def _save_best(self) -> None:
         try:
             self._score_file.parent.mkdir(parents=True, exist_ok=True)
             self._score_file.write_text(str(self.best_score), encoding="utf-8")
-        except Exception:
-            pass
+        except OSError:
+            return
 
     def restart(self) -> None:
         """Relance une manche de 25 secondes."""
@@ -76,9 +76,11 @@ class XmasGameCanvas(QWidget):
         self.setFocus()
         self._on_stats(self.score, self.best_score, self.time_left, True)
 
+    # Déplacement horizontal du traîneau à la souris
     def mouseMoveEvent(self, event) -> None:  # type: ignore[override]
         self.player_x = max(34.0, min(526.0, float(event.position().x())))
 
+    # Déplacement horizontal du traîneau aux flèches clavier
     def keyPressEvent(self, event) -> None:  # type: ignore[override]
         if event.key() == Qt.Key.Key_Left:
             self.player_x = max(34.0, self.player_x - 28.0)
@@ -87,6 +89,7 @@ class XmasGameCanvas(QWidget):
         else:
             super().keyPressEvent(event)
 
+    # Boucle d'animation temps réel (40 images/seconde)
     def _tick(self) -> None:
         dt = 0.025
         for fl in self.snow:

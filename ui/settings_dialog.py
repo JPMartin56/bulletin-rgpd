@@ -79,7 +79,8 @@ class SettingsDialog(QDialog):
 
         self.tabs = QTabWidget()
 
-        # Onglet 1 : Apparence & Polices
+        # Onglet 1 : Apparence, Thèmes visuels, Police et Couleur d'accentuation
+        # Permet d'adapter l'interface à la luminosité de la salle
         tab_ui = QWidget()
         form_ui = QFormLayout(tab_ui)
         form_ui.setContentsMargins(22, 20, 22, 20)
@@ -122,7 +123,8 @@ class SettingsDialog(QDialog):
         form_ui.addRow("⬛ Libellé de caviardage :", self.edit_label)
         self.tabs.addTab(tab_ui, "✨ Apparence && Polices")
 
-        # Onglet 2 : Mots-clés établissement / adresse
+        # Onglet 2 : Mots-clés établissement et coordonnées génériques
+        # Déclenche le caviardage complet de la ligne détectée
         tab_kw = QWidget()
         kw_layout = QVBoxLayout(tab_kw)
         kw_layout.setContentsMargins(18, 16, 18, 16)

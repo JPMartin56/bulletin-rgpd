@@ -336,7 +336,7 @@ class HelpDialog(QDialog):
    • Contrôlez le bilan : effectif complet de la classe, doublons retirés et zones purgées.
 
 🚀 ÉTAPE 4 · EXPLOITATION (Conseil de classe & Assistant IA)
-   • Copiez page par page (texte brut, image HD ou fichier PDF d'un seul élève).
+   • Copiez page par page (texte brut, image HD ou fichier PDF d’un seul élève).
    • Ou cliquez sur « 📋 Copier tout le texte intégral » pour coller toute la classe dans
      une IA (préparation du conseil de classe, synthèse) en toute conformité RGPD."""
         )
@@ -435,7 +435,7 @@ class HelpDialog(QDialog):
    • Contrôlez le bilan : effectif complet de la classe, doublons retirés et zones purgées.
 
 🚀 ÉTAPE 4 · EXPLOITATION (Conseil de classe & Assistant IA)
-   • Copiez page par page (texte brut, image HD ou fichier PDF d'un seul élève).
+   • Copiez page par page (texte brut, image HD ou fichier PDF d’un seul élève).
    • Ou cliquez sur « 📋 Copier tout le texte intégral » pour coller toute la classe dans
      une IA (préparation du conseil de classe, synthèse) en toute conformité RGPD."""
         )
@@ -549,7 +549,7 @@ class HelpDialog(QDialog):
       🚀 <u>ÉTAPE 4 · EXPLOITATION (Conseil de classe &amp; Assistant IA)</u>
     </div>
     <ul style="margin: 0 0 0 18px; padding: 0;">
-      <li style="margin-bottom: 4px;">Copiez <b>page par page</b> (texte brut, image HD ou fichier PDF d'un seul élève).</li>
+      <li style="margin-bottom: 4px;">Copiez <b>page par page</b> (texte brut, image HD ou fichier PDF d’un seul élève).</li>
       <li>Ou cliquez sur <b>« 📋 Copier tout le texte intégral »</b> pour coller toute la classe dans une <b>IA</b> (préparation du conseil de classe, synthèse) en toute conformité RGPD.</li>
     </ul>
   </div>

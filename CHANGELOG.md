@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.8.9] - 2026-12-16
+
+### Qualité & Audit AST
+- Correction du délimiteur dans `ui/dialogs.py`, nettoyage des imports et blocs `except` explicites (`100 %` conforme à l'audit statique).
+
 ## [v3.8.8] - 2026-12-16
 
 ### Finitions Mini-jeu & À propos

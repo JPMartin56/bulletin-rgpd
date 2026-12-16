@@ -27,11 +27,11 @@ def get_codebase_stats() -> tuple[int, int]:
                 try:
                     lines += len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
                     files += 1
-                except Exception:
-                    pass
+                except OSError:
+                    continue
     return lines, files
 
-APP_VERSION = "v3.8.8"
+APP_VERSION = "v3.8.9"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"

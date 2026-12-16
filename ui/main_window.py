@@ -6,7 +6,6 @@ import tempfile
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QApplication,
     QStyleOptionTab,
     QStylePainter,
     QTabBar,
