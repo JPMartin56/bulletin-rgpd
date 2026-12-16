@@ -2,8 +2,6 @@
 
 from pathlib import Path
 import pymupdf
-import pytest
-
 from config import AppSettings
 from core.pdf_anonymizer import process_bulletins_pdf
 import core.roster as roster_mod
@@ -149,3 +147,28 @@ def test_full_5_steps_rgpd_pipeline(tmp_path: Path) -> None:
     # Vérification que toutes les 5 étapes ont bien été notifiées
     done_steps = {step for step, st in events if st == "done"}
     assert done_steps == {1, 2, 3, 4, 5}
+
+
+def test_exploitation_page_and_full_export(tmp_path):
+    """Vérifie l'extraction du texte intégral et l'export PDF mono-page."""
+    import pymupdf
+    from ui.exploitation_panel import export_single_page_pdf, extract_full_document_text
+
+    src_pdf = tmp_path / "demo_rgpd.pdf"
+    doc = pymupdf.open()
+    for i in range(1, 4):
+        p = doc.new_page()
+        p.insert_text((72, 72), f"Bulletin anonymise page {i}")
+    doc.save(str(src_pdf))
+    doc.close()
+
+    opened = pymupdf.open(str(src_pdf))
+    full_txt = extract_full_document_text(opened)
+    assert "=== Page 1 / 3 ===" in full_txt and "Bulletin anonymise page 3" in full_txt
+    one_pdf = export_single_page_pdf(opened, 1, tmp_path / "page2.pdf")
+    opened.close()
+
+    check_one = pymupdf.open(str(one_pdf))
+    assert len(check_one) == 1
+    assert "Bulletin anonymise page 2" in check_one[0].get_text("text")
+    check_one.close()

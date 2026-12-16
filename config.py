@@ -11,7 +11,7 @@ import sys
 # ==============================================================================
 # CONSTANTES DE VERSIONNING (PIVOT GIT & BACKUP MANAGER)
 # ==============================================================================
-APP_VERSION = "v2.9.1"
+APP_VERSION = "v3.4.1"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
@@ -82,6 +82,7 @@ class AppSettings:
         ]
     )
     redaction_label: str = "[ANONYMISÉ RGPD]"
+    zone_redaction_label: str = "[ZONE MASQUÉE]"
     # Zones géométriques normalisées [x0, y0, x1, y1] dessinées sur aperçu
     custom_zones: list[list[float]] = field(default_factory=list)
     # Formes géométriques riches (rect, ellipse, polygon, eraser) normalisées
@@ -109,6 +110,7 @@ class AppSettings:
                 teachers_lines=list(data.get("teachers_lines", [])),
                 school_keywords=list(data.get("school_keywords", cls().school_keywords)),
                 redaction_label=str(data.get("redaction_label", "[ANONYMISÉ RGPD]")),
+                zone_redaction_label=str(data.get("zone_redaction_label", "[ZONE MASQUÉE]")),
                 custom_zones=list(data.get("custom_zones", [])),
                 custom_shapes=list(data.get("custom_shapes", [])),
             )
@@ -132,6 +134,7 @@ class AppSettings:
             "teachers_lines": self.teachers_lines,
             "school_keywords": self.school_keywords,
             "redaction_label": self.redaction_label,
+            "zone_redaction_label": self.zone_redaction_label,
             "custom_zones": self.custom_zones,
             "custom_shapes": self.custom_shapes,
         }

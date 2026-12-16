@@ -303,15 +303,15 @@ class HelpDialog(QDialog):
             "border-radius: 8px; padding: 10px; font-size: 13px;"
         )
         guide.setPlainText(
-            "1. PDF SOURCE & SORTIE\n"
+            "ÉTAPE 1 · DONNÉES (PDF source/sortie, élèves, collègues, établissement)\n"
             "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
             "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
-            "2. RÈGLES D'ANONYMISATION IRRÉVERSIBLE\n"
+            "ÉTAPE 2 · RÉGLAGES (règles RGPD + aperçu & masquage visuel sur PDF)\n"
             "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
             "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
             "   - Suppression physique de toutes les images (photo élève, logo).\n"
             "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
-            "3. CONTRÔLE DE COMPLÉTUDE DE CLASSE\n"
+            "ÉTAPE 3 · TRAITEMENT & ÉTAPE 4 · EXPLOITATION (copie page / intégrale)\n"
             "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
             "   Le rapport signale immédiatement les éventuels élèves manquants."
         )
@@ -393,15 +393,15 @@ class HelpDialog(QDialog):
             "border-radius: 8px; padding: 12px; font-size: 14px;"
         )
         guide.setPlainText(
-            "1. PDF SOURCE & SORTIE\n"
+            "ÉTAPE 1 · DONNÉES (PDF source/sortie, élèves, collègues, établissement)\n"
             "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
             "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
-            "2. RÈGLES D'ANONYMISATION IRRÉVERSIBLE\n"
+            "ÉTAPE 2 · RÉGLAGES (règles RGPD + aperçu & masquage visuel sur PDF)\n"
             "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
             "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
             "   - Suppression physique de toutes les images (photo élève, logo).\n"
             "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
-            "3. CONTRÔLE DE COMPLÉTUDE DE CLASSE\n"
+            "ÉTAPE 3 · TRAITEMENT & ÉTAPE 4 · EXPLOITATION (copie page / intégrale)\n"
             "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
             "   Le rapport signale immédiatement les éventuels élèves manquants."
         )
@@ -483,15 +483,15 @@ class HelpDialog(QDialog):
             "border-radius: 8px; padding: 12px; font-size: 14px;"
         )
         guide.setPlainText(
-            "1. PDF SOURCE & SORTIE\n"
+            "ÉTAPE 1 · DONNÉES (PDF source/sortie, élèves, collègues, établissement)\n"
             "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
             "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
-            "2. RÈGLES D'ANONYMISATION IRRÉVERSIBLE\n"
+            "ÉTAPE 2 · RÉGLAGES (règles RGPD + aperçu & masquage visuel sur PDF)\n"
             "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
             "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
             "   - Suppression physique de toutes les images (photo élève, logo).\n"
             "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
-            "3. CONTRÔLE DE COMPLÉTUDE DE CLASSE\n"
+            "ÉTAPE 3 · TRAITEMENT & ÉTAPE 4 · EXPLOITATION (copie page / intégrale)\n"
             "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
             "   Le rapport signale immédiatement les éventuels élèves manquants."
         )

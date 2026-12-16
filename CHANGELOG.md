@@ -1,5 +1,15 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.4.1] - 2026-12-16
+
+### Nouveautés & Améliorations UX
+- **Parcours guidé en 4 étapes** avec onglets pilules dynamiques (passage au vert `✅` dès validation de chaque étape) :
+  1. **Étape 1 · Données** : PDF source/sortie, élèves, collègues et glisser-déposer dédié pour les données établissement.
+  2. **Étape 2 · Réglages** : règles RGPD, carte **6. Aperçu & Masquage visuel** avec **motif des zones visuelles dédié (`[ZONE MASQUÉE]`)** et carte **7. Récapitulatif en direct avant traitement**.
+  3. **Étape 3 · Traitement** : panneau d'exécution et bilan HTML intégrés directement dans l'onglet.
+  4. **Étape 4 · Exploitation** : copie page par page (texte brut, image HD, PDF mono-page) et document intégral (texte structuré pour IA et fichier PDF complet).
+- **Stabilité** : protection contre la double fermeture du document PDF dans l'éditeur de zones visuelles.
+
 Toutes les évolutions notables de **Bulletin RGPD** sont documentées dans ce fichier.
 
 ## [v2.9.1] — 2026-12-15

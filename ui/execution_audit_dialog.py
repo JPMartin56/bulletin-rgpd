@@ -58,16 +58,27 @@ def _make_stat_tile(icon: str, label: str, bg: str, border: str, fg: str) -> tup
 class ExecutionAuditDialog(QDialog):
     """Fenêtre unifiée : progression orange en cours -> verte à la fin + rapport HTML."""
 
-    def __init__(self, parent: QWidget | None = None) -> None:
+    def __init__(self, parent: QWidget | None = None, embedded: bool = False) -> None:
         super().__init__(parent)
+        self.embedded = embedded
         self.report: AuditReport | None = None
         self.roster_count: int = 0
         self.setWindowTitle(f"Exécution & Rapport d'audit RGPD ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
-        self.setFixedSize(900, 720)
-        self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
+        if embedded:
+            self.setWindowFlags(Qt.WindowType.Widget)
+            self.setStyleSheet("QDialog { background-color: transparent; color: #0f172a; }")
+        else:
+            self.setFixedSize(900, 720)
+            self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
         self._step_labels: dict[int, tuple[QLabel, QLabel]] = {}
         self._build_ui()
+        if embedded:
+            self.btn_close.hide()
+            self.btn_copy.hide()
+            self.btn_verify.hide()
+            self.header_title.setText("🛡️ Pipeline d'anonymisation RGPD prêt")
+            self.header_sub.setText("Cliquez sur « Lancer l'anonymisation RGPD complète » ci-dessus pour démarrer.")
 
     def _set_progress_theme(self, completed: bool) -> None:
         """Passe la barre de progression en orange (en cours) ou vert (terminé)."""
@@ -82,7 +93,7 @@ class ExecutionAuditDialog(QDialog):
     def _build_ui(self) -> None:
         """Construit la vue unifiée (Progression + Tuiles + Rapport HTML + Vérification)."""
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 16, 20, 16)
+        root.setContentsMargins(0, 0, 0, 0) if self.embedded else root.setContentsMargins(20, 16, 20, 16)
         root.setSpacing(12)
 
         header = QHBoxLayout()
@@ -109,6 +120,14 @@ class ExecutionAuditDialog(QDialog):
         self.progress_bar.setMinimumHeight(24)
         self._set_progress_theme(completed=False)
         root.addWidget(self.progress_bar)
+
+        self.btn_inline_run = QPushButton("⚡ Lancer l'anonymisation RGPD complète")
+        self.btn_inline_run.setObjectName("PrimaryAction")
+        self.btn_inline_run.setMinimumHeight(44)
+        self.btn_inline_run.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_inline_run.setStyleSheet("font-size: 14px; font-weight: 800;")
+        self.btn_inline_run.setVisible(self.embedded)
+        root.addWidget(self.btn_inline_run)
 
         steps_card = QFrame()
         steps_card.setStyleSheet(
@@ -151,7 +170,18 @@ class ExecutionAuditDialog(QDialog):
             "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
         )
         rep_lay = QVBoxLayout(report_card)
-        rep_lay.setContentsMargins(14, 12, 14, 12)
+        rep_lay.setContentsMargins(14, 10, 14, 12)
+        rep_hdr = QHBoxLayout()
+        lbl_rep_t = QLabel("📋 Bilan détaillé de l'audit RGPD")
+        lbl_rep_t.setStyleSheet("font-weight: 800; font-size: 13px; color: #0f172a; border: none;")
+        rep_hdr.addWidget(lbl_rep_t)
+        rep_hdr.addStretch()
+        self.btn_copy_top = QPushButton("📋 Copier le bilan")
+        self.btn_copy_top.setEnabled(False)
+        self.btn_copy_top.clicked.connect(self._copy_report)
+        if self.embedded:
+            rep_hdr.addWidget(self.btn_copy_top)
+        rep_lay.addLayout(rep_hdr)
         self.details_view = QTextBrowser()
         self.details_view.setOpenExternalLinks(False)
         self.details_view.setHtml(
@@ -208,6 +238,34 @@ class ExecutionAuditDialog(QDialog):
                 lbl_detail.setText(detail)
                 lbl_detail.setStyleSheet("font-size: 12px; font-weight: 600; color: #15803d; border: none;")
         QApplication.processEvents()
+
+    def execute_inline(
+        self,
+        input_pdf: Path,
+        output_pdf: Path,
+        roster: list[StudentRecord],
+        settings: AppSettings,
+        teachers: list[StudentRecord],
+    ) -> AuditReport:
+        """Exécute le pipeline directement dans le panneau intégré de l'Étape 3."""
+        self.roster_count = len(roster)
+        self._set_progress_theme(completed=False)
+        self.header_title.setText("⚡ Exécution du pipeline d'anonymisation RGPD...")
+        self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #c2410c;")
+        self.header_sub.setText("Traitement en cours, veuillez patienter...")
+        QApplication.processEvents()
+        report = process_bulletins_pdf(
+            input_pdf=input_pdf,
+            output_pdf=output_pdf,
+            roster=roster,
+            settings=settings,
+            teachers=teachers,
+            apply_custom_zones=True,
+            progress_cb=self._on_progress,
+        )
+        self.report = report
+        self._populate_final_report(report)
+        return report
 
     def execute_and_display(
         self,
@@ -309,6 +367,7 @@ class ExecutionAuditDialog(QDialog):
 
         self.details_view.setHtml("".join(blocks))
         self.btn_copy.setEnabled(True)
+        self.btn_copy_top.setEnabled(True)
         self.btn_verify.setEnabled(True)
         self.btn_close.setEnabled(True)
 

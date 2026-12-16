@@ -422,5 +422,6 @@ class TemplateEditorDialog(QDialog):
         return self.canvas.shapes
 
     def closeEvent(self, event) -> None:  # type: ignore[override]
-        self.doc.close()
+        if getattr(self, 'doc', None) is not None and not getattr(self.doc, 'is_closed', False):
+            self.doc.close()
         super().closeEvent(event)

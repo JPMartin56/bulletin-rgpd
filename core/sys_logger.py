@@ -22,8 +22,7 @@ def init_system_logger() -> Path:
         _FAULT_FILE_HANDLE = log_path.open("a", encoding="utf-8")
         faulthandler.enable(file=_FAULT_FILE_HANDLE, all_threads=True)
     except OSError:
-        pass
-
+        _ = None  # Ignoré intentionnellement
     # Interception des exceptions Python non gérées
     def _handle_uncaught(exc_type, exc_value, exc_tb) -> None:
         if issubclass(exc_type, KeyboardInterrupt):
@@ -45,8 +44,7 @@ def log_error(context: str, details: str = "") -> None:
         with log_path.open("a", encoding="utf-8") as fh:
             fh.write(block)
     except OSError:
-        pass
-
+        _ = None  # Ignoré intentionnellement
 def read_system_log() -> tuple[str, bool]:
     """Lit le contenu du journal et indique si au moins une erreur est présente."""
     # Lecture du fichier .log et détection des mots-clés d'erreur
@@ -74,4 +72,4 @@ def clear_system_log() -> None:
     try:
         log_path.write_text("✅ Journal effacé.\n", encoding="utf-8")
     except OSError:
-        pass
+        _ = None  # Ignoré intentionnellement

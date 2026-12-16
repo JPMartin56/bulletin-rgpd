@@ -3,7 +3,7 @@ from pathlib import Path
 
 # Imports PyQt6 pour dessiner l'icône native sans dépendre d'un fichier externe
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PyQt6.QtGui import QColor, QIcon, QPainter, QPixmap
 
 
 def build_app_icon() -> QIcon:

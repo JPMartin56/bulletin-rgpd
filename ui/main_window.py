@@ -6,6 +6,10 @@ import tempfile
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
+    QStyleOptionTab,
+    QStylePainter,
+    QTabBar,
+    QTabWidget,
     QCheckBox,
     QFileDialog,
     QFrame,
@@ -27,6 +31,7 @@ from core.roster import load_roster_csv, parse_roster_text
 from core.sys_logger import log_error, read_system_log
 from ui.execution_audit_dialog import ExecutionAuditDialog
 from ui.audit_viewer import AuditViewerDialog
+from ui.exploitation_panel import ExploitationPanel
 from ui.dialogs import AboutDialog, HelpDialog
 from ui.drop_zone import CsvDropZone, PdfDropZone
 from ui.icon import build_app_icon, ensure_check_mark_png
@@ -35,14 +40,48 @@ from ui.missing_files_dialog import MissingFilesDialog
 from ui.settings_dialog import SettingsDialog
 from ui.template_editor import TemplateEditorDialog
 
+# Méthode _fmt_tip
 def _fmt_tip(title: str, body: str, hint: str = "") -> str:
     """Formate une infobulle HTML homogène avec le dialogue À propos."""
     extra = f"<br><span style='color:#0284c7;'>{hint}</span>" if hint else ""
     return f"<div style='padding:4px;'><b>{title}</b><br><br>{body}{extra}</div>"
 
+# Classe MainWindow
+class StepTabBar(QTabBar):
+    """Barre d'onglets peignant en vert uniquement les étapes réellement validées."""
+
+    def __init__(self, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.valid_steps: dict[int, bool] = {}
+
+    def paintEvent(self, event) -> None:  # type: ignore[override]
+        from PyQt6.QtGui import QColor, QPen
+        painter = QStylePainter(self)
+        opt = QStyleOptionTab()
+        for idx in range(self.count()):
+            self.initStyleOption(opt, idx)
+            rect = self.tabRect(idx).adjusted(0, 1, -8, -1)
+            is_sel = idx == self.currentIndex()
+            is_ok = self.valid_steps.get(idx, False)
+            if is_sel:
+                bg, bd, fg = QColor("#16a34a" if is_ok else "#e05a2b"), QColor("#15803d" if is_ok else "#c2410c"), QColor("#ffffff")
+            elif is_ok:
+                bg, bd, fg = QColor("#dcfce7"), QColor("#86efac"), QColor("#15803d")
+            else:
+                bg, bd, fg = QColor("#e2e8f0"), QColor("#cbd5e1"), QColor("#475569")
+            painter.save()
+            painter.setRenderHint(painter.RenderHint.Antialiasing)
+            painter.setBrush(bg)
+            painter.setPen(QPen(bd, 1))
+            painter.drawRoundedRect(rect, 10, 10)
+            painter.setPen(fg)
+            painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, opt.text)
+            painter.restore()
+
 class MainWindow(QMainWindow):
     """Interface principale compacte Pure Daylight pour l'anonymisation RGPD."""
 
+    # Méthode __init__
     def __init__(self) -> None:
         super().__init__()
         self.settings = AppSettings.load()
@@ -52,10 +91,17 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(build_app_icon())
         self.resize(1120, 740)
         self._build_ui()
+        for _chk in (self.chk_deduplicate, self.chk_dedup_student, self.chk_keep_first, self.chk_keep_prof_first, self.chk_remove_images, self.chk_contacts, self.chk_student_addr):
+            _chk.toggled.connect(self._refresh_workflow_states)
+        for _ed in (self.roster_edit, self.teachers_edit, self.school_lines_edit):
+            _ed.textChanged.connect(self._refresh_workflow_states)
+        self.redaction_label_edit.textChanged.connect(self._refresh_workflow_states)
+        self.zone_redaction_label_edit.textChanged.connect(self._refresh_workflow_states)
         self._load_settings_into_ui()
         self._apply_font_size()
         self._refresh_log_badge()
 
+    # Méthode _create_section
     def _create_section(self, title: str) -> tuple[QFrame, QVBoxLayout]:
         """Crée une carte blanche Pure Daylight avec titre accentué."""
         frame = QFrame()
@@ -68,6 +114,7 @@ class MainWindow(QMainWindow):
         layout.addWidget(lbl)
         return frame, layout
 
+    # Méthode _build_ui
     def _build_ui(self) -> None:
         """Construit l'interface compacte (sans scroll inutile)."""
         central = QWidget()
@@ -125,6 +172,24 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(btn_about)
         root.addLayout(top_bar)
 
+        self.steps_tabs = QTabWidget()
+        self.steps_tabs.setTabBar(StepTabBar(self.steps_tabs))
+        self.steps_tabs.setDocumentMode(True)
+        self.steps_tabs.setStyleSheet(
+            "QTabWidget::pane { border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; margin-top: 6px; }"
+            "QTabBar { background: transparent; }"
+            "QTabBar::tab { background: #e2e8f0; color: #475569; font-weight: 700; font-size: 13px;"
+            "  padding: 9px 22px; margin-right: 8px; border-radius: 10px; border: 1px solid transparent; }"
+            "QTabBar::tab:hover:!selected { background: #cbd5e1; color: #0f172a; }"
+            "QTabBar::tab:selected { background: #e05a2b; color: #ffffff; font-weight: 800;"
+            "  border: 1px solid #c2410c; }"
+        )
+
+        # ÉTAPE 1 : Données (PDF source/sortie, élèves, collègues, établissement)
+        tab_step1 = QWidget()
+        step1_lay = QVBoxLayout(tab_step1)
+        step1_lay.setContentsMargins(12, 10, 12, 12)
+        step1_lay.setSpacing(10)
         # 1. Fichiers PDF source et destination
         file_box, file_layout = self._create_section("1. Fichiers PDF source et destination")
         self.drop_zone = PdfDropZone()
@@ -135,11 +200,13 @@ class MainWindow(QMainWindow):
         paths_grid = QHBoxLayout()
         paths_grid.setSpacing(10)
         self.input_edit = QLineEdit()
+        self.input_edit.textChanged.connect(self._sync_zones_btn_state)
         self.input_edit.setPlaceholderText("PDF source des bulletins...")
         btn_in = QPushButton("📂 Source...")
         btn_in.clicked.connect(self._choose_input_pdf)
 
         self.output_edit = QLineEdit()
+        self.output_edit.textChanged.connect(self._refresh_workflow_states)
         self.output_edit.setPlaceholderText("PDF anonymisé (*_RGPD.pdf)...")
         btn_out = QPushButton("💾 Sortie...")
         btn_out.clicked.connect(self._choose_output_pdf)
@@ -149,7 +216,7 @@ class MainWindow(QMainWindow):
         paths_grid.addWidget(self.output_edit, stretch=1)
         paths_grid.addWidget(btn_out)
         file_layout.addLayout(paths_grid)
-        root.addWidget(file_box)
+        step1_lay.addWidget(file_box)
 
         # Ligne centrale : 2. Élèves & 3. Collègues côte à côte
         people_row = QHBoxLayout()
@@ -197,13 +264,16 @@ class MainWindow(QMainWindow):
         self.teachers_edit.setPlaceholderText("MOREAU Sophie\nLEFEBVRE Marc\nDURAND Claire")
         prof_layout.addWidget(self.teachers_edit)
         people_row.addWidget(prof_box, stretch=1)
-        root.addLayout(people_row)
-
-        # Ligne basse : 4. Données établissement & 5. Règles RGPD côte à côte
-        bottom_cards = QHBoxLayout()
-        bottom_cards.setSpacing(12)
+        step1_lay.addLayout(people_row)
 
         school_box, school_layout = self._create_section("4. Données établissement")
+        self.school_drop_zone = CsvDropZone(
+            idle_text="Glissez-déposez les données établissement (.txt / .csv) ici",
+            loaded_noun="ligne(s)",
+        )
+        self.school_drop_zone.csv_dropped.connect(self._handle_dropped_school_file)
+        self.school_drop_zone.cleared.connect(self._clear_school_lines)
+        school_layout.addWidget(self.school_drop_zone)
         s_top = QHBoxLayout()
         s_top.addWidget(QLabel("Lignes exactes (nom, adresse, tél.) :"))
         btn_kw = QPushButton("🔑 Mots-clés...")
@@ -217,8 +287,21 @@ class MainWindow(QMainWindow):
         self.school_lines_edit.setMaximumHeight(115)
         self.school_lines_edit.setPlaceholderText("Collège Jean Moulin\n12 rue de la République\n75000 PARIS")
         school_layout.addWidget(self.school_lines_edit)
-        bottom_cards.addWidget(school_box, stretch=1)
+        step1_lay.addWidget(school_box)
 
+        btn_to_step2 = QPushButton("⚙️ Passer à l'Étape 2 · Réglages →")
+        btn_to_step2.setObjectName("PrimaryAction")
+        btn_to_step2.setFixedHeight(40)
+        btn_to_step2.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_to_step2.clicked.connect(lambda: self.steps_tabs.setCurrentIndex(1))
+        step1_lay.addWidget(btn_to_step2, alignment=Qt.AlignmentFlag.AlignRight)
+        self.steps_tabs.addTab(tab_step1, "📂 Étape 1 · Données")
+
+        # ÉTAPE 2 : Réglages (règles RGPD & prétraitement visuel sur PDF chargé)
+        tab_step2 = QWidget()
+        step2_lay = QVBoxLayout(tab_step2)
+        step2_lay.setContentsMargins(12, 10, 12, 12)
+        step2_lay.setSpacing(10)
         opt_box, opt_layout = self._create_section("5. Règles d'anonymisation & Aperçu")
         grid_opts = QGridLayout()
         grid_opts.setSpacing(6)
@@ -255,60 +338,124 @@ class MainWindow(QMainWindow):
         label_row.addWidget(self.redaction_label_edit, stretch=1)
         opt_layout.addLayout(label_row)
 
+        step2_lay.addWidget(opt_box)
+
+        # 6. Aperçu & Masquage visuel avec explication pédagogique aérée
+        preview_box, preview_lay = self._create_section("6. Aperçu & Masquage visuel sur le PDF")
+        preview_lay.setContentsMargins(16, 14, 16, 14)
+        preview_lay.setSpacing(14)
+        info_row = QHBoxLayout()
+        info_row.setSpacing(16)
+        lbl_art = QLabel("🎯\n🖼️")
+        lbl_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl_art.setFixedSize(76, 76)
+        lbl_art.setStyleSheet(
+            "font-size: 24px; background-color: #fff7ed; border: 1px solid #fdba74;"
+            "border-radius: 14px; padding: 6px;"
+        )
+        info_row.addWidget(lbl_art)
+
+        lbl_explain = QLabel(
+            "• Tracez des <b>rectangles, cercles ou polygones</b> sur les en-têtes, signatures, tampons ou QR codes.<br>"
+            "• Utilisez la <b>gomme précise</b> sur un mot, une note ou un numéro isolé.<br>"
+            "• Appliquez automatiquement vos formes à <b>toutes les pages du document</b> en un clic."
+        )
+        lbl_explain.setWordWrap(True)
+        lbl_explain.setStyleSheet("color: #334155; font-size: 14px; line-height: 1.45; background: transparent;")
+        info_row.addWidget(lbl_explain, stretch=1)
+        preview_lay.addLayout(info_row)
+
         zone_bar = QHBoxLayout()
         self.btn_zones = QPushButton("🎯 Prétraiter && Définir les zones sur aperçu...")
+        self.btn_zones.setMinimumHeight(44)
+        self.btn_zones.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_zones.setStyleSheet("font-size: 14px; font-weight: 800; padding: 8px 20px;")
         self.btn_zones.clicked.connect(self._open_template_editor)
         self.lbl_zones_count = QLabel("0 zone(s)")
         self.lbl_zones_count.setStyleSheet(
             "background-color: #fff7ed; color: #c2410c; border: 1px solid #fdba74;"
             "border-radius: 7px; padding: 4px 10px; font-weight: 700; font-size: 12px;"
         )
-        zone_bar.addWidget(self.btn_zones)
-        self.btn_clear_shapes = QPushButton("🗑️")
-        self.btn_clear_shapes.setFixedSize(32, 32)
+        zone_bar.addWidget(self.btn_zones, stretch=3)
+        self.btn_clear_shapes = QPushButton("🗑")
+        self.btn_clear_shapes.setFixedSize(44, 44)
         self.btn_clear_shapes.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_clear_shapes.setToolTip(
-            _fmt_tip(
-                "🗑️ Réinitialiser les formes tracées",
-                "Supprime toutes les formes géométriques (rectangles, cercles, polygones, gomme) enregistrées.",
-            )
-        )
-        self.btn_clear_shapes.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
-            "border-radius: 7px; padding: 0px; font-size: 14px; }"
-            "QPushButton:hover:enabled { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
-            "QPushButton:disabled { background-color: #f8fafc; color: #cbd5e1; border-color: #e2e8f0; }"
-        )
+        self.btn_clear_shapes.setToolTip("Réinitialiser toutes les formes tracées.")
         self.btn_clear_shapes.clicked.connect(self._clear_all_shapes)
         zone_bar.addWidget(self.lbl_zones_count)
         zone_bar.addWidget(self.btn_clear_shapes)
-        opt_layout.addLayout(zone_bar)
-        bottom_cards.addWidget(opt_box, stretch=1)
-        root.addLayout(bottom_cards)
+        preview_lay.addLayout(zone_bar)
 
-        # Barre d'actions principales
-        actions_row = QHBoxLayout()
-        actions_row.setSpacing(12)
-        self.btn_run = QPushButton("⚡ Lancer l'anonymisation RGPD complète")
-        self.btn_run.setObjectName("PrimaryAction")
-        self.btn_run.setMinimumHeight(42)
-        self.btn_run.setCursor(Qt.CursorShape.PointingHandCursor)
+        zone_motif_row = QHBoxLayout()
+        lbl_z_motif = QLabel("↳ Motif des zones visuelles :")
+        lbl_z_motif.setStyleSheet("color: #475569; font-weight: 600; background: transparent;")
+        zone_motif_row.addWidget(lbl_z_motif)
+        self.zone_redaction_label_edit = QLineEdit()
+        self.zone_redaction_label_edit.setPlaceholderText("[ZONE MASQUÉE] (vide = utiliser le motif général)")
+        self.zone_redaction_label_edit.setToolTip(
+            _fmt_tip(
+                "🎯 Texte affiché sur les zones tracées",
+                "Remplace le contenu détruit sous vos formes visuelles (ex. <code>[ZONE MASQUÉE]</code>).<br>"
+                "Si laissé vide, utilise automatiquement le motif général du Cadre 5.",
+            )
+        )
+        zone_motif_row.addWidget(self.zone_redaction_label_edit, stretch=1)
+        preview_lay.addLayout(zone_motif_row)
+        step2_lay.addWidget(preview_box)
+
+        # 7. Récapitulatif en direct avant traitement avec vignette illustrée
+        recap_box, recap_lay = self._create_section("7. Récapitulatif en direct avant traitement")
+        recap_lay.setContentsMargins(16, 14, 16, 14)
+        recap_row = QHBoxLayout()
+        recap_row.setSpacing(16)
+        lbl_recap_ico = QLabel("📋\n🛡️")
+        lbl_recap_ico.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        lbl_recap_ico.setFixedSize(76, 76)
+        lbl_recap_ico.setStyleSheet(
+            "font-size: 24px; background-color: #eff6ff; border: 1px solid #bfdbfe;"
+            "border-radius: 14px; padding: 6px;"
+        )
+        recap_row.addWidget(lbl_recap_ico)
+        self.lbl_step2_recap = QLabel("• Chargement des données en cours...")
+        self.lbl_step2_recap.setWordWrap(True)
+        self.lbl_step2_recap.setStyleSheet("color: #334155; font-size: 14px; line-height: 1.5; background: transparent;")
+        recap_row.addWidget(self.lbl_step2_recap, stretch=1)
+        recap_lay.addLayout(recap_row)
+        recap_lay.addStretch(1)
+        step2_lay.addWidget(recap_box, stretch=1)
+
+        btn_to_step3 = QPushButton("🛡️ Passer à l'Étape 3 · Traitement →")
+        btn_to_step3.setObjectName("PrimaryAction")
+        btn_to_step3.setFixedHeight(40)
+        btn_to_step3.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_to_step3.clicked.connect(lambda: self.steps_tabs.setCurrentIndex(2))
+        step2_lay.addWidget(btn_to_step3, alignment=Qt.AlignmentFlag.AlignRight)
+        self.steps_tabs.addTab(tab_step2, "⚙️ Étape 2 · Réglages")
+
+        # ÉTAPE 3 : Traitement intégré (ordre logique : Titre -> Barre -> Bouton Lancer -> Rapport plein écran)
+        tab_step3 = QWidget()
+        step3_lay = QVBoxLayout(tab_step3)
+        step3_lay.setContentsMargins(12, 10, 12, 12)
+        step3_lay.setSpacing(10)
+
+        self.exec_panel = ExecutionAuditDialog(self, embedded=True)
+        self.btn_run = self.exec_panel.btn_inline_run
         self.btn_run.clicked.connect(self._run_anonymization)
+        step3_lay.addWidget(self.exec_panel, stretch=1)
 
-        self.btn_last_report = QPushButton("📊 Dernier rapport")
-        self.btn_last_report.setMinimumHeight(42)
-        self.btn_last_report.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_last_report.clicked.connect(self._reopen_last_report)
+        btn_to_step4 = QPushButton("🚀 Passer à l'Étape 4 · Exploitation →")
+        btn_to_step4.setObjectName("PrimaryAction")
+        btn_to_step4.setFixedHeight(40)
+        btn_to_step4.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_to_step4.clicked.connect(self._go_to_exploitation_step)
+        step3_lay.addWidget(btn_to_step4, alignment=Qt.AlignmentFlag.AlignRight)
+        self.steps_tabs.addTab(tab_step3, "🛡️ Étape 3 · Traitement")
 
-        self.btn_verify_pdf = QPushButton("👁️ Vérifier le PDF anonymisé")
-        self.btn_verify_pdf.setMinimumHeight(42)
-        self.btn_verify_pdf.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_verify_pdf.clicked.connect(self._open_audit_viewer)
+        # ÉTAPE 4 : Exploitation (copie page par page et document intégral)
+        self.exploitation_panel = ExploitationPanel(self)
+        self.steps_tabs.addTab(self.exploitation_panel, "🚀 Étape 4 · Exploitation")
 
-        actions_row.addWidget(self.btn_run, stretch=2)
-        actions_row.addWidget(self.btn_last_report, stretch=1)
-        actions_row.addWidget(self.btn_verify_pdf, stretch=1)
-        root.addLayout(actions_row)
+        root.addWidget(self.steps_tabs, stretch=1)
 
         # Barre inférieure avec badge Journal système
         status_bar = QHBoxLayout()
@@ -319,6 +466,7 @@ class MainWindow(QMainWindow):
         status_bar.addWidget(self.btn_log_status)
         root.addLayout(status_bar)
 
+    # Méthode _apply_font_size
     def _apply_font_size(self) -> None:
         """Applique Pure Daylight avec ascenseurs, cases à cocher et bouton principal blindés."""
         sz = self.settings.ui_font_size
@@ -355,6 +503,7 @@ class MainWindow(QMainWindow):
             "border-radius: 8px; padding: 6px; font-size: 13px; }"
         )
 
+    # Méthode _load_settings_into_ui
     def _load_settings_into_ui(self) -> None:
         """Synchronise l'interface avec les paramètres sauvegardés."""
         self.chk_deduplicate.setChecked(self.settings.deduplicate_pages)
@@ -367,8 +516,11 @@ class MainWindow(QMainWindow):
         self.school_lines_edit.setPlainText("\n".join(self.settings.school_lines))
         self.teachers_edit.setPlainText("\n".join(self.settings.teachers_lines))
         self.redaction_label_edit.setText(self.settings.redaction_label)
+        self.zone_redaction_label_edit.setText(self.settings.zone_redaction_label)
         self._refresh_zones_badge()
+        self._sync_zones_btn_state()
 
+    # Méthode _save_ui_into_settings
     def _save_ui_into_settings(self) -> None:
         """Enregistre les options choisies par l'utilisateur."""
         self.settings.deduplicate_pages = self.chk_deduplicate.isChecked()
@@ -385,14 +537,17 @@ class MainWindow(QMainWindow):
             line.strip() for line in self.teachers_edit.toPlainText().splitlines() if line.strip()
         ]
         self.settings.redaction_label = self.redaction_label_edit.text().strip() or "[ANONYMISÉ RGPD]"
+        self.settings.zone_redaction_label = self.zone_redaction_label_edit.text().strip()
         self.settings.save()
 
+    # Méthode _apply_pdf_path
     def _apply_pdf_path(self, in_path: Path) -> None:
         """Met à jour les champs source/sortie et l'état visuel de la drop zone."""
         self.input_edit.setText(str(in_path))
         self.output_edit.setText(str(in_path.with_name(f"{in_path.stem}_RGPD.pdf")))
         self.drop_zone.set_loaded_pdf(in_path)
 
+    # Méthode _handle_dropped_file
     def _handle_dropped_file(self, dropped_path: Path) -> None:
         """Traite un fichier PDF, CSV ou TXT déposé sur la zone ou la fenêtre."""
         suffix = dropped_path.suffix.lower()
@@ -406,24 +561,28 @@ class MainWindow(QMainWindow):
             except ValueError as err:
                 QMessageBox.warning(self, "Erreur d'import CSV", str(err))
 
+    # Méthode _choose_input_pdf
     def _choose_input_pdf(self) -> None:
         """Sélectionne le PDF source via boîte de dialogue."""
         file_path, _ = QFileDialog.getOpenFileName(self, "Choisir le PDF des bulletins", "", "Fichiers PDF (*.pdf)")
         if file_path:
             self._apply_pdf_path(Path(file_path))
 
+    # Méthode _choose_output_pdf
     def _choose_output_pdf(self) -> None:
         """Définit le chemin du PDF de sortie."""
         file_path, _ = QFileDialog.getSaveFileName(self, "Enregistrer le PDF anonymisé", "", "Fichiers PDF (*.pdf)")
         if file_path:
             self.output_edit.setText(file_path)
 
+    # Méthode _import_csv_roster
     def _import_csv_roster(self) -> None:
         """Importe la liste officielle des élèves depuis un CSV."""
         file_path, _ = QFileDialog.getOpenFileName(self, "Importer la liste des élèves", "", "Fichiers CSV (*.csv *.txt)")
         if file_path:
             self._handle_dropped_file(Path(file_path))
 
+    # Méthode _handle_dropped_teachers_file
     def _handle_dropped_teachers_file(self, dropped_path: Path) -> None:
         """Charge la liste des collègues depuis un fichier CSV ou TXT."""
         try:
@@ -435,12 +594,14 @@ class MainWindow(QMainWindow):
         except ValueError as err:
             QMessageBox.warning(self, "Erreur d'import CSV", str(err))
 
+    # Méthode _import_teachers_csv
     def _import_teachers_csv(self) -> None:
         """Importe la liste des collègues depuis un CSV."""
         file_path, _ = QFileDialog.getOpenFileName(self, "Importer la liste des collègues", "", "Fichiers CSV (*.csv *.txt)")
         if file_path:
             self._handle_dropped_teachers_file(Path(file_path))
 
+    # Méthode _open_template_editor
     def _open_template_editor(self) -> None:
         """Exécute le prétraitement automatique puis ouvre l'aperçu pour tracer les zones finales."""
         in_str = self.input_edit.text().strip()
@@ -481,6 +642,7 @@ class MainWindow(QMainWindow):
                 self.settings.save()
                 self._refresh_zones_badge()
 
+    # Méthode _run_anonymization
     def _run_anonymization(self) -> None:
         """Lance le pipeline complet et ouvre le dialogue moderne de rapport d'audit."""
         in_str = self.input_edit.text().strip()
@@ -503,8 +665,7 @@ class MainWindow(QMainWindow):
         teachers = parse_roster_text(self.teachers_edit.toPlainText())
 
         try:
-            exec_dlg = ExecutionAuditDialog(self)
-            report = exec_dlg.execute_and_display(
+            report = self.exec_panel.execute_inline(
                 input_pdf=input_pdf,
                 output_pdf=output_pdf,
                 roster=roster,
@@ -513,10 +674,21 @@ class MainWindow(QMainWindow):
             )
             self._last_report = report
             self._last_roster_count = len(roster)
+            if output_pdf.exists():
+                self.exploitation_panel.load_pdf(output_pdf)
+            self._refresh_workflow_states()
         except Exception as exc:
             log_error("Échec du traitement PDF", str(exc))
             self._refresh_log_badge()
             QMessageBox.critical(self, "Erreur de traitement", str(exc))
+
+    # Méthode _reopen_last_report
+    def _go_to_exploitation_step(self) -> None:
+        """Charge le PDF généré dans l'Étape 3 et bascule sur l'onglet Exploitation."""
+        out_str = self.output_edit.text().strip()
+        if out_str and Path(out_str).exists():
+            self.exploitation_panel.load_pdf(Path(out_str))
+        self.steps_tabs.setCurrentIndex(2)
 
     def _reopen_last_report(self) -> None:
         """Réouvre le dernier rapport d'audit généré."""
@@ -525,6 +697,7 @@ class MainWindow(QMainWindow):
             return
         ExecutionAuditDialog(self).show_existing_report(self._last_report, self._last_roster_count)
 
+    # Méthode _open_audit_viewer
     def _open_audit_viewer(self) -> None:
         """Ouvre la visionneuse de preuve visuelle et textuelle sur le PDF généré."""
         out_str = self.output_edit.text().strip()
@@ -533,6 +706,72 @@ class MainWindow(QMainWindow):
             return
         AuditViewerDialog(Path(out_str), self).exec()
 
+    # Méthode _refresh_zones_badge
+    def _sync_zones_btn_state(self) -> None:
+        """Active Prétraiter si un PDF existe, met à jour le récapitulatif et colore les volets validés en vert."""
+        p_txt = self.input_edit.text().strip()
+        has_pdf = bool(p_txt) and Path(p_txt).is_file()
+        self.btn_zones.setEnabled(has_pdf)
+        self.btn_zones.setToolTip(
+            _fmt_tip("🎯 Éditeur visuel prêt", "Ouvrez l'aperçu pour tracer vos masques sur le PDF.")
+            if has_pdf else
+            _fmt_tip("🎯 PDF source requis", "Chargez d'abord un PDF source à l'Étape 1 · Données<br>avant de définir des zones sur aperçu.")
+        )
+        self._refresh_workflow_states()
+
+    def _refresh_workflow_states(self) -> None:
+        """Passe chaque onglet en vert dès que son étape est validée et actualise le récapitulatif."""
+        if not hasattr(self, "steps_tabs"):
+            return
+        in_p = Path(self.input_edit.text().strip()) if self.input_edit.text().strip() else None
+        out_p = Path(self.output_edit.text().strip()) if self.output_edit.text().strip() else None
+        s1_ok = bool(in_p and in_p.is_file())
+        s2_ok = s1_ok
+        s3_ok = bool(self._last_report is not None or (out_p and out_p.is_file()))
+        s4_ok = bool(hasattr(self, "exploitation_panel") and self.exploitation_panel.doc is not None)
+
+        labels = [
+            ("📂", "Étape 1 · Données", s1_ok),
+            ("⚙️", "Étape 2 · Réglages", s2_ok),
+            ("🛡️", "Étape 3 · Traitement", s3_ok),
+            ("🚀", "Étape 4 · Exploitation", s4_ok),
+        ]
+        tb = self.steps_tabs.tabBar()
+        for idx, (ico, title, ok) in enumerate(labels):
+            self.steps_tabs.setTabText(idx, f"{'✅' if ok else ico} {title}")
+            if isinstance(tb, StepTabBar):
+                tb.valid_steps[idx] = ok
+        tb.update()
+
+        if hasattr(self, "lbl_step2_recap"):
+            n_stu = len(parse_roster_text(self.roster_edit.toPlainText()))
+            n_tch = len(parse_roster_text(self.teachers_edit.toPlainText()))
+            n_sch = len([l for l in self.school_lines_edit.toPlainText().splitlines() if l.strip()])
+            n_zon = len(self.settings.custom_shapes) + len(self.settings.custom_zones)
+            pdf_lbl = f"<b>{in_p.name}</b>" if s1_ok and in_p else "<span style='color:#dc2626;'>Aucun PDF sélectionné</span>"
+            active_rules = []
+            if self.chk_deduplicate.isChecked(): active_rules.append("Doublons exacts")
+            if self.chk_dedup_student.isChecked(): active_rules.append("Doublons élève")
+            if self.chk_remove_images.isChecked(): active_rules.append("Images purgées")
+            if self.chk_contacts.isChecked(): active_rules.append("Contacts & étab.")
+            if self.chk_student_addr.isChecked(): active_rules.append("Adresses élèves")
+            active_rules.append("Prénoms élèves gardés" if self.chk_keep_first.isChecked() else "Prénoms élèves masqués")
+            active_rules.append("Prénoms collègues gardés" if self.chk_keep_prof_first.isChecked() else "Prénoms collègues masqués")
+            m_txt = self.redaction_label_edit.text().strip() or "[ANONYMISÉ RGPD]"
+            m_zon = self.zone_redaction_label_edit.text().strip() or m_txt
+            ready_lbl = (
+                "<span style='color:#15803d; font-weight:700;'>✅ Prêt à lancer le traitement à l'Étape 3</span>"
+                if s1_ok else
+                "<span style='color:#c2410c; font-weight:700;'>⚠️ Sélectionnez d'abord un PDF source à l'Étape 1 · Données</span>"
+            )
+            self.lbl_step2_recap.setText(
+                f"• <b>Document source :</b> {pdf_lbl}  →  <b>Sortie :</b> {out_p.name if out_p else 'Non définie'}<br>"
+                f"• <b>Listes chargées :</b> {n_stu} élève(s) · {n_tch} collègue(s) · {n_sch} ligne(s) établissement<br>"
+                f"• <b>Règles actives :</b> {', '.join(active_rules)}<br>"
+                f"• <b>Masquage visuel :</b> {n_zon} forme(s) · <b>Motifs :</b> <code>{m_txt}</code> / <code>{m_zon}</code><br>"
+                f"• <b>Statut :</b> {ready_lbl}"
+            )
+
     def _refresh_zones_badge(self) -> None:
         """Met à jour le compteur visuel de formes géométriques et l'état du bouton 🗑️."""
         total = len(self.settings.custom_shapes) + len(self.settings.custom_zones)
@@ -540,6 +779,7 @@ class MainWindow(QMainWindow):
         if hasattr(self, "btn_clear_shapes"):
             self.btn_clear_shapes.setEnabled(total > 0)
 
+    # Méthode _clear_all_shapes
     def _clear_all_shapes(self) -> None:
         """Efface toutes les formes géométriques sauvegardées après confirmation."""
         total = len(self.settings.custom_shapes) + len(self.settings.custom_zones)
@@ -557,6 +797,7 @@ class MainWindow(QMainWindow):
             self.settings.custom_zones = []
             self.settings.save()
             self._refresh_zones_badge()
+    # Méthode _save_settings_with_feedback
     def _save_settings_with_feedback(self) -> None:
         """Ouvre le dialogue Paramètres généraux et applique les changements."""
         self._save_ui_into_settings()
@@ -565,14 +806,17 @@ class MainWindow(QMainWindow):
             self._load_settings_into_ui()
             self._apply_font_size()
 
+    # Méthode _open_help_dialog
     def _open_help_dialog(self) -> None:
         """Ouvre la fenêtre d'aide rapide."""
         HelpDialog(self).exec()
 
+    # Méthode _open_about_dialog
     def _open_about_dialog(self) -> None:
         """Ouvre la boîte de dialogue À propos harmonisée."""
         AboutDialog(self).exec()
 
+    # Méthode _refresh_log_badge
     def _refresh_log_badge(self) -> None:
         """Met à jour le badge vert/rouge du journal système en bas à droite."""
         _, has_error = read_system_log()
@@ -589,20 +833,34 @@ class MainWindow(QMainWindow):
                 "border-radius: 8px; padding: 4px 12px; font-weight: 700; font-size: 12px; }"
             )
 
+    # Méthode _open_log_dialog
     def _open_log_dialog(self) -> None:
         """Ouvre le dialogue Journal système et actualise le badge."""
         SystemLogDialog(self).exec()
         self._refresh_log_badge()
 
 
+    # Méthode _clear_pdf_selection
     def _clear_pdf_selection(self) -> None:
         """Efface les chemins PDF source et sortie."""
         self.input_edit.clear()
         self.output_edit.clear()
 
+    # Méthode _clear_students_roster
     def _clear_students_roster(self) -> None:
         """Efface la liste des élèves."""
         self.roster_edit.clear()
+
+    # Méthode _clear_teachers_roster
+    def _handle_dropped_school_file(self, dropped_path: Path) -> None:
+        """Charge un fichier texte ou CSV dans les données établissement."""
+        lines = [ln.strip() for ln in dropped_path.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
+        self.school_lines_edit.setPlainText("\n".join(lines))
+        self.school_drop_zone.set_loaded_file(dropped_path.name, len(lines))
+
+    def _clear_school_lines(self) -> None:
+        """Vide la zone des données établissement."""
+        self.school_lines_edit.clear()
 
     def _clear_teachers_roster(self) -> None:
         """Efface la liste des collègues et met à jour la sauvegarde locale."""
@@ -610,7 +868,9 @@ class MainWindow(QMainWindow):
         self.settings.teachers_lines = []
         self.settings.save()
 
+    # Méthode closeEvent
     def closeEvent(self, event) -> None:  # type: ignore[override]
+        self.exploitation_panel.cleanup()
         """Sauvegarde les réglages, données établissement et collègues à la fermeture."""
         self._save_ui_into_settings()
         super().closeEvent(event)

@@ -24,6 +24,7 @@ EMAIL_REGEX = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")
 ProgressCallback = Callable[[int, str, int, str], None]
 
 @dataclass
+# Classe AuditReport
 class AuditReport:
     """Rapport détaillé des 5 étapes de prétraitement, caviardage et audit."""
 
@@ -39,11 +40,13 @@ class AuditReport:
     missing_students: list[str] = field(default_factory=list)
     unmatched_pages: list[int] = field(default_factory=list)
 
+# Méthode _notify
 def _notify(cb: ProgressCallback | None, step: int, status: str, pct: int, msg: str) -> None:
     """Émet un événement de progression si un observateur est connecté."""
     if cb is not None:
         cb(step, status, pct, msg)
 
+# Méthode process_bulletins_pdf
 def process_bulletins_pdf(
     input_pdf: Path,
     output_pdf: Path,
@@ -156,8 +159,16 @@ def process_bulletins_pdf(
             page=page,
             terms=extra_terms,
             replacement=settings.redaction_label,
-            custom_shapes=shapes,
+            custom_shapes=None,
         )
+        if shapes:
+            zone_lbl = getattr(settings, "zone_redaction_label", "").strip() or settings.redaction_label
+            report.redactions_applied_count += _apply_true_redactions(
+                page=page,
+                terms=[],
+                replacement=zone_lbl,
+                custom_shapes=shapes,
+            )
         _notify(
             progress_cb,
             5,
@@ -178,6 +189,7 @@ def process_bulletins_pdf(
     _notify(progress_cb, 5, "done", 100, "Fichier PDF final enregistré et compressé.")
     return report
 
+# Méthode _match_people_on_page
 def _match_people_on_page(
     normalized_page_text: str, people: list[StudentRecord]
 ) -> list[StudentRecord]:
@@ -194,6 +206,7 @@ def _match_people_on_page(
             matches.append(person)
     return matches
 
+# Méthode _purge_page_images
 def _purge_page_images(doc: pymupdf.Document, page: pymupdf.Page) -> int:
     """Supprime physiquement les objets images référencés sur la page."""
     images = page.get_images(full=True)
@@ -216,11 +229,11 @@ def _purge_page_images(doc: pymupdf.Document, page: pymupdf.Page) -> int:
             try:
                 doc.xref_set_key(xref, "Subtype", "/Null")
             except Exception:
-                pass
-
+                _ = None  # Ignoré intentionnellement
     remaining = len(page.get_images(full=True))
     return max(initial_count - remaining, initial_count)
 
+# Méthode _collect_people_terms
 def _collect_people_terms(
     page_students: list[StudentRecord],
     all_roster: list[StudentRecord],
@@ -244,6 +257,7 @@ def _collect_people_terms(
 
     return sorted((t for t in terms if len(t.strip()) >= 2), key=len, reverse=True)
 
+# Méthode _collect_contact_and_school_terms
 def _collect_contact_and_school_terms(raw_text: str, settings: AppSettings) -> list[str]:
     """Collecte téléphones, emails, adresses et données d'établissement."""
     terms: set[str] = set()
@@ -274,6 +288,7 @@ def _collect_contact_and_school_terms(raw_text: str, settings: AppSettings) -> l
 
     return sorted((t for t in terms if len(t.strip()) >= 2), key=len, reverse=True)
 
+# Méthode _merged_shapes
 def _merged_shapes(settings: AppSettings) -> list[dict]:
     """Fusionne les anciennes zones rectangulaires et les nouvelles formes riches."""
     shapes = [dict(s) for s in settings.custom_shapes]
@@ -282,6 +297,7 @@ def _merged_shapes(settings: AppSettings) -> list[dict]:
             shapes.append({"type": "rect", "coords": list(z)})
     return shapes
 
+# Méthode _apply_true_redactions
 def _apply_true_redactions(
     page: pymupdf.Page,
     terms: list[str],

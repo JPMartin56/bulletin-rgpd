@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDropEvent, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+# Méthode _extract_dropped_paths
 def _extract_dropped_paths(mime_data) -> list[Path]:
     """Extrait les chemins locaux depuis mimeData (compatible Wayland, X11 et Windows)."""
     if mime_data is None:
@@ -23,6 +24,7 @@ def _extract_dropped_paths(mime_data) -> list[Path]:
                 paths.append(Path(clean.removeprefix("file://")))
     return paths
 
+# Méthode build_pdf_badge_pixmap
 def build_pdf_badge_pixmap(size: int = 54) -> QPixmap:
     """Dessine une icône document PDF nette et multiplateforme via QPainter."""
     pixmap = QPixmap(size, size)
@@ -56,6 +58,7 @@ def build_pdf_badge_pixmap(size: int = 54) -> QPixmap:
     painter.end()
     return pixmap
 
+# Méthode build_csv_badge_pixmap
 def build_csv_badge_pixmap(size: int = 44) -> QPixmap:
     """Dessine une icône document CSV/Tableur nette et multiplateforme via QPainter."""
     pixmap = QPixmap(size, size)
@@ -85,12 +88,14 @@ def build_csv_badge_pixmap(size: int = 44) -> QPixmap:
     painter.end()
     return pixmap
 
+# Classe PdfDropZone
 class PdfDropZone(QFrame):
     """Carte interactive dédiée exclusivement aux fichiers PDF."""
 
     file_dropped = pyqtSignal(Path)
     cleared = pyqtSignal()
 
+    # Méthode __init__
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._loaded_pdf: Path | None = None
@@ -99,6 +104,7 @@ class PdfDropZone(QFrame):
         self._set_idle_style()
         self._build_ui()
 
+    # Méthode _set_idle_style
     def _set_idle_style(self) -> None:
         """Applique le style repos (bordure pointillée douce)."""
         self.setStyleSheet(
@@ -107,6 +113,7 @@ class PdfDropZone(QFrame):
             "QFrame#PdfDropZone:hover { background-color: #f0fdf4; border-color: #4ade80; }"
         )
 
+    # Méthode _set_active_style
     def _set_active_style(self) -> None:
         """Applique le style actif lors du survol d'un PDF."""
         self.setStyleSheet(
@@ -114,6 +121,7 @@ class PdfDropZone(QFrame):
             "border-radius: 10px; }"
         )
 
+    # Méthode _set_loaded_style
     def _set_loaded_style(self) -> None:
         """Applique le style vert persistant lorsqu'un PDF est chargé."""
         self.setStyleSheet(
@@ -121,6 +129,7 @@ class PdfDropZone(QFrame):
             "border-radius: 10px; }"
         )
 
+    # Méthode _build_ui
     def _build_ui(self) -> None:
         """Construit le contenu interne de la zone PDF."""
         layout = QHBoxLayout(self)
@@ -174,6 +183,7 @@ class PdfDropZone(QFrame):
         self.btn_clear.clicked.connect(self.clear)
         layout.addWidget(self.btn_clear)
 
+    # Méthode set_loaded_pdf
     def set_loaded_pdf(self, pdf_path: Path) -> None:
         """Enregistre et affiche le PDF chargé en vert."""
         self._loaded_pdf = pdf_path
@@ -182,6 +192,7 @@ class PdfDropZone(QFrame):
         self.btn_clear.setVisible(True)
         self._set_loaded_style()
 
+    # Méthode clear
     def clear(self) -> None:
         """Réinitialise la zone PDF à l'état vide."""
         self._loaded_pdf = None
@@ -190,6 +201,7 @@ class PdfDropZone(QFrame):
         self._restore_state()
         self.cleared.emit()
 
+    # Méthode _restore_state
     def _restore_state(self) -> None:
         """Restaure l'apparence exacte (vert si PDF chargé, sinon repos)."""
         if self._loaded_pdf is not None:
@@ -199,6 +211,7 @@ class PdfDropZone(QFrame):
             self._set_idle_style()
             self.lbl_main.setText("Glissez-déposez votre fichier PDF de bulletins ici")
 
+    # Méthode dragEnterEvent
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
         """Accepte le survol PDF (compatible KDE Wayland où l'URL arrive au drop)."""
         if event is None or event.mimeData() is None:
@@ -222,12 +235,14 @@ class PdfDropZone(QFrame):
             return
         event.ignore()
 
+    # Méthode dragLeaveEvent
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
         """Restaure l'état précédent sans jamais perdre le vert."""
         self._restore_state()
         if event is not None:
             event.accept()
 
+    # Méthode dropEvent
     def dropEvent(self, event: QDropEvent | None) -> None:
         """Émet le chemin du fichier PDF déposé."""
         self._restore_state()
@@ -240,12 +255,14 @@ class PdfDropZone(QFrame):
                 return
         event.ignore()
 
+# Classe CsvDropZone
 class CsvDropZone(QFrame):
     """Zone compacte dédiée exclusivement aux listes (.csv / .txt)."""
 
     csv_dropped = pyqtSignal(Path)
     cleared = pyqtSignal()
 
+    # Méthode __init__
     def __init__(
         self,
         idle_text: str = "Glissez-déposez votre liste de classe (.csv / .txt) ici",
@@ -261,6 +278,7 @@ class CsvDropZone(QFrame):
         self._set_idle_style()
         self._build_ui()
 
+    # Méthode _set_idle_style
     def _set_idle_style(self) -> None:
         """Applique le style repos."""
         self.setStyleSheet(
@@ -269,6 +287,7 @@ class CsvDropZone(QFrame):
             "QFrame#CsvDropZone:hover { background-color: #f0fdf4; border-color: #4ade80; }"
         )
 
+    # Méthode _set_active_style
     def _set_active_style(self) -> None:
         """Applique le style actif lors du survol d'un CSV/TXT."""
         self.setStyleSheet(
@@ -276,6 +295,7 @@ class CsvDropZone(QFrame):
             "border-radius: 9px; }"
         )
 
+    # Méthode _set_loaded_style
     def _set_loaded_style(self) -> None:
         """Applique le style vert persistant lorsqu'une liste est chargée."""
         self.setStyleSheet(
@@ -283,6 +303,7 @@ class CsvDropZone(QFrame):
             "border-radius: 9px; }"
         )
 
+    # Méthode _build_ui
     def _build_ui(self) -> None:
         """Construit le contenu compact de la zone CSV."""
         layout = QHBoxLayout(self)
@@ -336,6 +357,7 @@ class CsvDropZone(QFrame):
         self.btn_clear.clicked.connect(self.clear)
         layout.addWidget(self.btn_clear)
 
+    # Méthode set_loaded_csv
     def set_loaded_csv(self, csv_path: Path, count: int) -> None:
         """Enregistre et affiche la liste chargée en vert."""
         self._loaded_info = (csv_path, count)
@@ -344,6 +366,7 @@ class CsvDropZone(QFrame):
         self.btn_clear.setVisible(True)
         self._set_loaded_style()
 
+    # Méthode clear
     def clear(self) -> None:
         """Réinitialise la zone CSV à l'état vide."""
         self._loaded_info = None
@@ -352,6 +375,7 @@ class CsvDropZone(QFrame):
         self._restore_state()
         self.cleared.emit()
 
+    # Méthode _restore_state
     def _restore_state(self) -> None:
         """Restaure l'état précédent (vert si liste chargée, sinon repos)."""
         if self._loaded_info is not None:
@@ -362,6 +386,7 @@ class CsvDropZone(QFrame):
             self._set_idle_style()
             self.lbl_main.setText(self._idle_text)
 
+    # Méthode dragEnterEvent
     def dragEnterEvent(self, event: QDragEnterEvent | None) -> None:
         """Accepte le survol CSV/TXT (compatible KDE Wayland où l'URL arrive au drop)."""
         if event is None or event.mimeData() is None:
@@ -384,12 +409,14 @@ class CsvDropZone(QFrame):
             return
         event.ignore()
 
+    # Méthode dragLeaveEvent
     def dragLeaveEvent(self, event: QDragLeaveEvent | None) -> None:
         """Restaure l'état précédent sans perdre le vert."""
         self._restore_state()
         if event is not None:
             event.accept()
 
+    # Méthode dropEvent
     def dropEvent(self, event: QDropEvent | None) -> None:
         """Émet le chemin du fichier CSV/TXT déposé."""
         self._restore_state()
