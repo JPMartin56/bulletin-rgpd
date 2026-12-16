@@ -77,8 +77,8 @@ class ExecutionAuditDialog(QDialog):
             self.btn_close.hide()
             self.btn_copy.hide()
             self.btn_verify.hide()
-            self.header_title.setText("🛡️ Pipeline d'anonymisation RGPD prêt")
-            self.header_sub.setText("Cliquez sur « Lancer l'anonymisation RGPD complète » ci-dessus pour démarrer.")
+            self.header_title.setText("Pipeline d'anonymisation RGPD prêt")
+            self.header_sub.setText("Cliquez sur « Lancer l'anonymisation RGPD complète » ci-dessous pour démarrer.")
 
     def _set_progress_theme(self, completed: bool) -> None:
         """Passe la barre de progression en orange (en cours) ou vert (terminé)."""
@@ -98,14 +98,18 @@ class ExecutionAuditDialog(QDialog):
 
         header = QHBoxLayout()
         header.setSpacing(12)
-        badge = QLabel()
-        badge.setPixmap(build_app_icon().pixmap(42, 42))
-        badge.setFixedSize(42, 42)
-        header.addWidget(badge)
+        self.header_badge = QLabel("🛡️")
+        self.header_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.header_badge.setFixedSize(44, 44)
+        self.header_badge.setStyleSheet(
+            "font-size: 22px; background-color: #fff7ed; border: 1px solid #fdba74;"
+            "border-radius: 11px;"
+        )
+        header.addWidget(self.header_badge)
 
         col = QVBoxLayout()
         col.setSpacing(2)
-        self.header_title = QLabel("⚡ Exécution du pipeline d'anonymisation RGPD...")
+        self.header_title = QLabel("Exécution du pipeline d'anonymisation RGPD...")
         self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #c2410c;")
         self.header_sub = QLabel("Traitement en cours, veuillez patienter...")
         self.header_sub.setStyleSheet("font-size: 12px; color: #475569;")
@@ -311,7 +315,9 @@ class ExecutionAuditDialog(QDialog):
     def _populate_final_report(self, report: AuditReport) -> None:
         """Bascule au vert et affiche un bilan HTML structuré avec badges et puces."""
         self._set_progress_theme(completed=True)
-        self.header_title.setText("✅ Traitement RGPD terminé avec succès")
+        self.header_badge.setText("✅")
+        self.header_badge.setStyleSheet("font-size: 22px; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 11px;")
+        self.header_title.setText("Traitement RGPD terminé avec succès")
         self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #15803d;")
         self.header_sub.setText(f"📄 Fichier généré : {report.output_file.name}")
         self.header_sub.setToolTip(str(report.output_file))

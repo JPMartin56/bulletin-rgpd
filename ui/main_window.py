@@ -6,6 +6,7 @@ import tempfile
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
+    QApplication,
     QStyleOptionTab,
     QStylePainter,
     QTabBar,
@@ -48,32 +49,63 @@ def _fmt_tip(title: str, body: str, hint: str = "") -> str:
 
 # Classe MainWindow
 class StepTabBar(QTabBar):
-    """Barre d'onglets peignant en vert uniquement les étapes réellement validées."""
+    """Barre de volets d'étapes connectés au panneau principal avec liaison visuelle."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.valid_steps: dict[int, bool] = {}
+        self.accent_color: str = "#e05a2b"
 
     def paintEvent(self, event) -> None:  # type: ignore[override]
-        from PyQt6.QtGui import QColor, QPen
+        from PyQt6.QtGui import QColor, QFont, QPainterPath, QPen
         painter = QStylePainter(self)
         opt = QStyleOptionTab()
-        for idx in range(self.count()):
+        ac_c = QColor(self.accent_color)
+        if not ac_c.isValid():
+            ac_c = QColor("#e05a2b")
+        count = self.count()
+        for idx in range(count):
             self.initStyleOption(opt, idx)
-            rect = self.tabRect(idx).adjusted(0, 1, -8, -1)
+            full_r = self.tabRect(idx)
             is_sel = idx == self.currentIndex()
             is_ok = self.valid_steps.get(idx, False)
+            # Dessiner la flèche de liaison entre les volets
+            if idx < count - 1:
+                arrow_r = full_r.adjusted(full_r.width() - 22, 0, 0, 0)
+                painter.save()
+                painter.setPen(QColor("#94a3b8"))
+                f_ar = QFont(self.font())
+                f_ar.setBold(True)
+                painter.setFont(f_ar)
+                painter.drawText(arrow_r, Qt.AlignmentFlag.AlignCenter, "➔")
+                painter.restore()
+            rect = full_r.adjusted(0, 3 if not is_sel else 0, -24 if idx < count - 1 else -2, 2 if is_sel else -3)
             if is_sel:
-                bg, bd, fg = QColor("#16a34a" if is_ok else "#e05a2b"), QColor("#15803d" if is_ok else "#c2410c"), QColor("#ffffff")
+                bg = QColor("#16a34a") if is_ok else ac_c
+                bd = QColor("#15803d") if is_ok else ac_c.darker(115)
+                fg = QColor("#ffffff")
             elif is_ok:
                 bg, bd, fg = QColor("#dcfce7"), QColor("#86efac"), QColor("#15803d")
             else:
                 bg, bd, fg = QColor("#e2e8f0"), QColor("#cbd5e1"), QColor("#475569")
             painter.save()
             painter.setRenderHint(painter.RenderHint.Antialiasing)
+            path = QPainterPath()
+            r = 11.0
+            x, y, w, h = float(rect.x()), float(rect.y()), float(rect.width()), float(rect.height())
+            path.moveTo(x, y + h)
+            path.lineTo(x, y + r)
+            path.quadTo(x, y, x + r, y)
+            path.lineTo(x + w - r, y)
+            path.quadTo(x + w, y, x + w, y + r)
+            path.lineTo(x + w, y + h)
+            path.closeSubpath()
             painter.setBrush(bg)
-            painter.setPen(QPen(bd, 1))
-            painter.drawRoundedRect(rect, 10, 10)
+            painter.setPen(QPen(bd, 1.5 if is_sel else 1.0))
+            painter.drawPath(path)
+            f_txt = QFont(self.font())
+            f_txt.setBold(is_sel or is_ok)
+            painter.setFont(f_txt)
             painter.setPen(fg)
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, opt.text)
             painter.restore()
@@ -174,15 +206,12 @@ class MainWindow(QMainWindow):
 
         self.steps_tabs = QTabWidget()
         self.steps_tabs.setTabBar(StepTabBar(self.steps_tabs))
-        self.steps_tabs.setDocumentMode(True)
+        self.steps_tabs.currentChanged.connect(lambda idx: (self._go_to_exploitation_step() if idx == 3 else self._sync_pane_frame_style()))
+        self.steps_tabs.setDocumentMode(False)
         self.steps_tabs.setStyleSheet(
-            "QTabWidget::pane { border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; margin-top: 6px; }"
+            "QTabWidget::pane { border: 2px solid #cbd5e1; border-radius: 12px; background: #f8fafc; top: -1px; }"
             "QTabBar { background: transparent; }"
-            "QTabBar::tab { background: #e2e8f0; color: #475569; font-weight: 700; font-size: 13px;"
-            "  padding: 9px 22px; margin-right: 8px; border-radius: 10px; border: 1px solid transparent; }"
-            "QTabBar::tab:hover:!selected { background: #cbd5e1; color: #0f172a; }"
-            "QTabBar::tab:selected { background: #e05a2b; color: #ffffff; font-weight: 800;"
-            "  border: 1px solid #c2410c; }"
+            "QTabBar::tab { font-weight: 700; font-size: 13px; padding: 10px 34px 10px 18px; background: transparent; border: none; }"
         )
 
         self.steps_tabs.addTab(self._build_step1_tab(), "📂 Étape 1 · Données")
@@ -200,12 +229,36 @@ class MainWindow(QMainWindow):
         status_bar.addWidget(self.btn_log_status)
         root.addLayout(status_bar)
 
+    def _make_step_header(self, icon_txt: str, title_txt: str, sub_txt: str) -> QHBoxLayout:
+        """Construit l'en-tête visuel uniforme (badge 44x44 + titre gras + sous-titre) de chaque étape."""
+        hdr = QHBoxLayout()
+        hdr.setSpacing(12)
+        badge = QLabel(icon_txt)
+        badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        badge.setFixedSize(44, 44)
+        badge.setStyleSheet(
+            "font-size: 22px; background-color: #fff7ed; border: 1px solid #fdba74;"
+            "border-radius: 11px;"
+        )
+        hdr.addWidget(badge)
+        col = QVBoxLayout()
+        col.setSpacing(2)
+        t_lbl = QLabel(title_txt)
+        t_lbl.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a; background: transparent;")
+        s_lbl = QLabel(sub_txt)
+        s_lbl.setStyleSheet("font-size: 12px; color: #475569; background: transparent;")
+        col.addWidget(t_lbl)
+        col.addWidget(s_lbl)
+        hdr.addLayout(col, stretch=1)
+        return hdr
+
     def _build_step1_tab(self) -> QWidget:
         """Construit l'onglet Étape 1 · Données."""
         tab_step1 = QWidget()
         step1_lay = QVBoxLayout(tab_step1)
         step1_lay.setContentsMargins(12, 10, 12, 12)
         step1_lay.setSpacing(10)
+        step1_lay.addLayout(self._make_step_header("📂", "Rassemblage des données & listes nominatives", "Importez le PDF source, la liste des élèves, des collègues et les coordonnées de l'établissement."))
         # 1. Fichiers PDF source et destination
         file_box, file_layout = self._create_section("1. Fichiers PDF source et destination")
         self.drop_zone = PdfDropZone()
@@ -294,7 +347,7 @@ class MainWindow(QMainWindow):
         s_top.addWidget(QLabel("Lignes exactes (nom, adresse, tél.) :"))
         btn_kw = QPushButton("🔑 Mots-clés...")
         btn_kw.setToolTip(_fmt_tip("🔑 Mots-clés génériques", "Modifier les mots-clés déclenchant le caviardage."))
-        btn_kw.clicked.connect(self._save_settings_with_feedback)
+        btn_kw.clicked.connect(lambda: self._save_settings_with_feedback(1))
         s_top.addWidget(btn_kw)
         school_layout.addLayout(s_top)
 
@@ -319,6 +372,7 @@ class MainWindow(QMainWindow):
         step2_lay = QVBoxLayout(tab_step2)
         step2_lay.setContentsMargins(12, 10, 12, 12)
         step2_lay.setSpacing(10)
+        step2_lay.addLayout(self._make_step_header("⚙️", "Paramétrage des règles & zones de masquage", "Configurez les options de caviardage irréversible et tracez vos masques visuels sur l'aperçu."))
         opt_box, opt_layout = self._create_section("5. Règles d'anonymisation & Aperçu")
         grid_opts = QGridLayout()
         grid_opts.setSpacing(6)
@@ -473,21 +527,39 @@ class MainWindow(QMainWindow):
     def _apply_font_size(self) -> None:
         """Applique Pure Daylight avec ascenseurs, cases à cocher et bouton principal blindés."""
         sz = self.settings.ui_font_size
+        th = getattr(self.settings, "ui_theme", "Pure Daylight (Clair)")
+        acc = getattr(self.settings, "accent_color", "#e05a2b")
+        palettes = {
+            "Pure Daylight (Clair)": ("#f1f5f9", "#ffffff", "#0f172a", "#e2e8f0", "#f8fafc"),
+            "Ardoise Douce (Soft Slate)": ("#e2e8f0", "#f8fafc", "#0f172a", "#cbd5e1", "#ffffff"),
+            "Contraste Élevé": ("#ffffff", "#ffffff", "#000000", "#64748b", "#f8fafc"),
+            "Mode Sombre (Dark)": ("#0f172a", "#1e293b", "#f8fafc", "#334155", "#0f172a"),
+        }
+        bg_root, bg_card, fg_txt, bd_col, bg_inp = palettes.get(th, palettes["Pure Daylight (Clair)"])
+        if hasattr(self, "steps_tabs") and hasattr(self.steps_tabs.tabBar(), "accent_color"):
+            self.steps_tabs.tabBar().accent_color = acc
+            self.steps_tabs.tabBar().update()
         check_png = ensure_check_mark_png(get_config_file_path().parent / 'check_white.png')
         check_url = check_png.as_posix()
+        _qapp = QApplication.instance()
+        if isinstance(_qapp, QApplication):
+            _qapp.setStyleSheet(
+                "QToolTip { background-color: #ffffff; color: #0f172a; border: 2px solid " + acc + "; "
+                "border-radius: 8px; padding: 6px 10px; font-size: 13px; }"
+            )
         self.setStyleSheet(
-            f"QMainWindow, QWidget#CentralRoot {{ background-color: #f1f5f9; color: #0f172a; font-size: {sz}px; }}"
-            f"QLabel, QCheckBox, QLineEdit, QPlainTextEdit {{ font-size: {sz}px; color: #0f172a; }}"
-            "QFrame#WhiteCard { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
+            f"QMainWindow, QWidget#CentralRoot {{ background-color: {bg_root}; color: {fg_txt}; font-size: {sz}px; }}"
+            f"QLabel, QCheckBox, QLineEdit, QPlainTextEdit {{ font-size: {sz}px; color: {fg_txt}; }}"
+            f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: {bg_card}; border: 1px solid {bd_col}; border-radius: 12px; }}"
             "QFrame#VerCapsule { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; }"
             "QLineEdit, QPlainTextEdit { background-color: #f8fafc; color: #0f172a; "
             "border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 8px; }"
-            "QLineEdit:focus, QPlainTextEdit:focus { background-color: #ffffff; border: 1px solid #e05a2b; }"
+            "QLineEdit:focus, QPlainTextEdit:focus { background-color: " + bg_card + "; border: 1px solid " + acc + "; }"
             "QCheckBox { spacing: 8px; background: transparent; }"
             "QCheckBox::indicator { width: 17px; height: 17px; border-radius: 4px; "
             "border: 2px solid #94a3b8; background-color: #ffffff; }"
-            "QCheckBox::indicator:hover { border-color: #e05a2b; }"
-            "QCheckBox::indicator:checked { background-color: #e05a2b; border-color: #e05a2b; image: url(" + check_url + "); }"
+            "QCheckBox::indicator:hover { border-color: " + acc + "; }"
+            "QCheckBox::indicator:checked { background-color: " + acc + "; border-color: " + acc + "; image: url(" + check_url + "); }"
             "QScrollBar:vertical { background: #f1f5f9; width: 10px; border-radius: 5px; margin: 2px; }"
             "QScrollBar::handle:vertical { background: #cbd5e1; min-height: 24px; border-radius: 5px; }"
             "QScrollBar::handle:vertical:hover { background: #94a3b8; }"
@@ -499,10 +571,10 @@ class MainWindow(QMainWindow):
             "border-radius: 8px; padding: 6px 13px; font-weight: 600; }"
             "QPushButton:hover { background-color: #fff7ed; border-color: #fdba74; color: #0f172a; }"
             "QPushButton#IconBtn { font-size: 16px; padding: 6px 12px; border-radius: 9px; }"
-            "QPushButton#PrimaryAction { background-color: #e05a2b; color: #ffffff; border: none; "
+            "QPushButton#PrimaryAction { background-color: " + acc + "; color: #ffffff; border: none; "
             "border-radius: 9px; font-weight: 800; font-size: 15px; padding: 9px 18px; }"
             "QPushButton#PrimaryAction:hover { background-color: #c2410c; color: #ffffff; }"
-            "QToolTip { background-color: #ffffff; color: #0f172a; border: 2px solid #e05a2b; "
+            "QToolTip { background-color: #ffffff; color: #0f172a; border: 2px solid " + acc + "; "
             "border-radius: 8px; padding: 6px; font-size: 13px; }"
         )
 
@@ -517,6 +589,7 @@ class MainWindow(QMainWindow):
         self.chk_contacts.setChecked(self.settings.redact_contacts)
         self.chk_student_addr.setChecked(self.settings.redact_student_address)
         self.school_lines_edit.setPlainText("\n".join(self.settings.school_lines))
+        self.roster_edit.setPlainText("\n".join(getattr(self.settings, "roster_lines", [])))
         self.teachers_edit.setPlainText("\n".join(self.settings.teachers_lines))
         self.redaction_label_edit.setText(self.settings.redaction_label)
         self.zone_redaction_label_edit.setText(self.settings.zone_redaction_label)
@@ -535,6 +608,9 @@ class MainWindow(QMainWindow):
         self.settings.redact_student_address = self.chk_student_addr.isChecked()
         self.settings.school_lines = [
             line.strip() for line in self.school_lines_edit.toPlainText().splitlines() if line.strip()
+        ]
+        self.settings.roster_lines = [
+            line.strip() for line in self.roster_edit.toPlainText().splitlines() if line.strip()
         ]
         self.settings.teachers_lines = [
             line.strip() for line in self.teachers_edit.toPlainText().splitlines() if line.strip()
@@ -687,11 +763,12 @@ class MainWindow(QMainWindow):
 
     # Méthode _reopen_last_report
     def _go_to_exploitation_step(self) -> None:
-        """Charge le PDF généré dans l'Étape 3 et bascule sur l'onglet Exploitation."""
+        """Charge le PDF généré dans l'Étape 4 et bascule sur l'onglet Exploitation."""
         out_str = self.output_edit.text().strip()
         if out_str and Path(out_str).exists():
             self.exploitation_panel.load_pdf(Path(out_str))
-        self.steps_tabs.setCurrentIndex(2)
+        self._refresh_workflow_states()
+        self.steps_tabs.setCurrentIndex(3)
 
     def _reopen_last_report(self) -> None:
         """Réouvre le dernier rapport d'audit généré."""
@@ -722,6 +799,26 @@ class MainWindow(QMainWindow):
         )
         self._refresh_workflow_states()
 
+    def _sync_pane_frame_style(self) -> None:
+        """Prolonge la couleur du volet actif sur la bordure et la teinte douce du cadre."""
+        if not hasattr(self, "steps_tabs"):
+            return
+        idx = self.steps_tabs.currentIndex()
+        tb = self.steps_tabs.tabBar()
+        is_ok = tb.valid_steps.get(idx, False) if isinstance(tb, StepTabBar) else False
+        acc = getattr(self.settings, "accent_color", "#e05a2b") if hasattr(self, "settings") else "#e05a2b"
+        if not acc.startswith("#"):
+            acc = "#e05a2b"
+        border_col = "#16a34a" if is_ok else acc
+        pane_bg = "#f2fbf5" if is_ok else "#fff9f5"
+        self.steps_tabs.setStyleSheet(
+            f"QTabWidget::pane {{ border: 3px solid {border_col}; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background: {pane_bg}; top: -2px; }}"
+            "QTabWidget::tab-bar { left: 0px; }"
+            "QTabBar { background: transparent; }"
+            "QTabBar::tab { font-weight: 700; font-size: 13px; padding: 10px 34px 10px 18px; background: transparent; border: none; }"
+            f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; }}"
+        )
+
     def _refresh_workflow_states(self) -> None:
         """Passe chaque onglet en vert dès que son étape est validée et actualise le récapitulatif."""
         if not hasattr(self, "steps_tabs"):
@@ -745,6 +842,20 @@ class MainWindow(QMainWindow):
             if isinstance(tb, StepTabBar):
                 tb.valid_steps[idx] = ok
         tb.update()
+        self._sync_pane_frame_style()
+
+        if hasattr(self, "school_drop_zone"):
+            n_sch_now = len([l for l in self.school_lines_edit.toPlainText().splitlines() if l.strip()])
+            if n_sch_now > 0 and getattr(self.school_drop_zone, "_loaded_info", None) is None:
+                self.school_drop_zone.set_loaded_csv(Path("Données établissement actives"), n_sch_now)
+        if hasattr(self, "teachers_drop_zone"):
+            n_tch_now = len(parse_roster_text(self.teachers_edit.toPlainText()))
+            if n_tch_now > 0 and getattr(self.teachers_drop_zone, "_loaded_info", None) is None:
+                self.teachers_drop_zone.set_loaded_csv(Path("Liste collègues enregistrée"), n_tch_now)
+        if hasattr(self, "csv_drop_zone"):
+            n_stu_now = len(parse_roster_text(self.roster_edit.toPlainText()))
+            if n_stu_now > 0 and getattr(self.csv_drop_zone, "_loaded_info", None) is None:
+                self.csv_drop_zone.set_loaded_csv(Path("Liste élèves enregistrée"), n_stu_now)
 
         if hasattr(self, "lbl_step2_recap"):
             n_stu = len(parse_roster_text(self.roster_edit.toPlainText()))
@@ -801,10 +912,10 @@ class MainWindow(QMainWindow):
             self.settings.save()
             self._refresh_zones_badge()
     # Méthode _save_settings_with_feedback
-    def _save_settings_with_feedback(self) -> None:
-        """Ouvre le dialogue Paramètres généraux et applique les changements."""
+    def _save_settings_with_feedback(self, initial_tab: int = 0) -> None:
+        """Ouvre le dialogue Paramètres généraux sur l'onglet demandé et applique les changements."""
         self._save_ui_into_settings()
-        dlg = SettingsDialog(self.settings, self)
+        dlg = SettingsDialog(self.settings, self, initial_tab=initial_tab)
         if dlg.exec():
             self._load_settings_into_ui()
             self._apply_font_size()
@@ -859,7 +970,7 @@ class MainWindow(QMainWindow):
         """Charge un fichier texte ou CSV dans les données établissement."""
         lines = [ln.strip() for ln in dropped_path.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.strip()]
         self.school_lines_edit.setPlainText("\n".join(lines))
-        self.school_drop_zone.set_loaded_file(dropped_path.name, len(lines))
+        self.school_drop_zone.set_loaded_csv(dropped_path, len(lines))
 
     def _clear_school_lines(self) -> None:
         """Vide la zone des données établissement."""

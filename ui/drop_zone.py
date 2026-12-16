@@ -25,7 +25,7 @@ def _extract_dropped_paths(mime_data) -> list[Path]:
     return paths
 
 # Méthode build_pdf_badge_pixmap
-def build_pdf_badge_pixmap(size: int = 54) -> QPixmap:
+def build_pdf_badge_pixmap(size: int = 54, loaded: bool = False) -> QPixmap:
     """Dessine une icône document PDF nette et multiplateforme via QPainter."""
     pixmap = QPixmap(size, size)
     pixmap.fill(Qt.GlobalColor.transparent)
@@ -46,7 +46,7 @@ def build_pdf_badge_pixmap(size: int = 54) -> QPixmap:
 
     band_h = int(h * 0.34)
     band_y = margin + h - band_h - int(h * 0.14)
-    painter.setBrush(QColor("#dc2626"))
+    painter.setBrush(QColor("#16a34a" if loaded else "#dc2626"))
     painter.setPen(Qt.PenStyle.NoPen)
     painter.drawRoundedRect(margin + 4, band_y, w - 8, band_h, 4, 4)
 
@@ -187,8 +187,9 @@ class PdfDropZone(QFrame):
     def set_loaded_pdf(self, pdf_path: Path) -> None:
         """Enregistre et affiche le PDF chargé en vert."""
         self._loaded_pdf = pdf_path
-        self.lbl_main.setText(f"📄 PDF chargé : {pdf_path.name}")
+        self.lbl_main.setText(f"✅ PDF chargé : {pdf_path.name}")
         self.lbl_hint.setText(f"Dossier : {pdf_path.parent}")
+        self.icon_label.setPixmap(build_pdf_badge_pixmap(54, loaded=True))
         self.btn_clear.setVisible(True)
         self._set_loaded_style()
 
@@ -196,6 +197,7 @@ class PdfDropZone(QFrame):
     def clear(self) -> None:
         """Réinitialise la zone PDF à l'état vide."""
         self._loaded_pdf = None
+        self.icon_label.setPixmap(build_pdf_badge_pixmap(54, loaded=False))
         self.lbl_hint.setText("Format accepté : document PDF multi-pages (.pdf)")
         self.btn_clear.setVisible(False)
         self._restore_state()

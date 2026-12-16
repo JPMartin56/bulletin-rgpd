@@ -1,5 +1,33 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.6.8] - 2026-12-16
+
+### Documentation & Ergonomie
+- **Guide rapide (`❓`)** réécrit de façon claire et pédagogique pour les enseignants sur l'ensemble des **4 étapes** (Données, Réglages, Traitement, Exploitation).
+- Boîte de dialogue **À propos** ajustée au plus près de son contenu (`SetFixedSize`).
+
+## [v3.6.7] - 2026-12-16
+
+### Finitions visuelles
+- Hauteur minimale et espacement de l'encadré Auteurs dans la boîte de dialogue **À propos**.
+- Vignette colorée modernisée dans **Paramètres généraux**.
+
+## [v3.6.5] - 2026-12-16
+
+### Finitions visuelles
+- Infobulles forcées en thème clair lisible (`QToolTip` global) sous KDE/X11.
+- Disposition en grille 2×2 / 1+2 des boutons de l'Étape 4 · Exploitation (aucun libellé tronqué).
+
+## [v3.6.4] - 2026-12-16
+
+### Nouveautés & Améliorations majeures
+- **Parcours guidé en 4 volets connectés** avec flèches de progression `➔`, cadre coloré continu et passage automatique au **vert `✅`** dès validation de chaque étape :
+  1. **Étape 1 · Données** : PDF source/sortie avec badge vert, mémorisation automatique des listes élèves/collègues/établissement et glisser-déposer dédié pour l'établissement.
+  2. **Étape 2 · Réglages** : options RGPD, carte **6. Aperçu & Masquage visuel** avec **motif des zones visuelles dédié (`[ZONE MASQUÉE]`)** et carte **7. Récapitulatif en direct avant traitement**.
+  3. **Étape 3 · Traitement** : pipeline et bilan HTML intégrés directement dans l'onglet.
+  4. **Étape 4 · Exploitation** : copie page par page (texte brut, image HD, PDF mono-page) et document intégral (texte structuré pour IA et fichier PDF complet), sans élargissement de fenêtre sur les noms longs.
+- **Préférences modernisées** : 4 thèmes visuels, 5 couleurs d'accentuation et accès direct à l'onglet **🔑 Mots-clés**.
+
 ## [v3.4.3] - 2026-12-16
 
 ### Corrections & CI

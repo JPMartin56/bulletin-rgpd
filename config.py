@@ -11,7 +11,7 @@ import sys
 # ==============================================================================
 # CONSTANTES DE VERSIONNING (PIVOT GIT & BACKUP MANAGER)
 # ==============================================================================
-APP_VERSION = "v3.4.3"
+APP_VERSION = "v3.6.8"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
@@ -62,6 +62,7 @@ class AppSettings:
     # Données exactes de l'établissement saisies par l'utilisateur (1 élément par ligne)
     school_lines: list[str] = field(default_factory=list)
     # Liste persistante des collègues (enseignants) à caviarder
+    roster_lines: list[str] = field(default_factory=list)
     teachers_lines: list[str] = field(default_factory=list)
     # Mots-clés génériques d'établissement / adresse
     school_keywords: list[str] = field(
@@ -82,6 +83,8 @@ class AppSettings:
         ]
     )
     redaction_label: str = "[ANONYMISÉ RGPD]"
+    ui_theme: str = "Pure Daylight (Clair)"
+    accent_color: str = "#e05a2b"
     zone_redaction_label: str = "[ZONE MASQUÉE]"
     # Zones géométriques normalisées [x0, y0, x1, y1] dessinées sur aperçu
     custom_zones: list[list[float]] = field(default_factory=list)
@@ -107,6 +110,7 @@ class AppSettings:
                 deduplicate_by_student=bool(data.get("deduplicate_by_student", True)),
                 ui_font_size=int(data.get("ui_font_size", 15)),
                 school_lines=list(data.get("school_lines", [])),
+                roster_lines=list(data.get("roster_lines", [])),
                 teachers_lines=list(data.get("teachers_lines", [])),
                 school_keywords=list(data.get("school_keywords", cls().school_keywords)),
                 redaction_label=str(data.get("redaction_label", "[ANONYMISÉ RGPD]")),
@@ -130,7 +134,10 @@ class AppSettings:
             "deduplicate_pages": self.deduplicate_pages,
             "deduplicate_by_student": self.deduplicate_by_student,
             "ui_font_size": self.ui_font_size,
+            "ui_theme": self.ui_theme,
+            "accent_color": self.accent_color,
             "school_lines": self.school_lines,
+            "roster_lines": self.roster_lines,
             "teachers_lines": self.teachers_lines,
             "school_keywords": self.school_keywords,
             "redaction_label": self.redaction_label,

@@ -1,101 +1,141 @@
-"""Dialogue Paramètres généraux à onglets (sans redondance) pour bulletin-rgpd."""
+"""Dialogue Paramètres généraux moderne à onglets pour bulletin-rgpd."""
 
-# Imports PyQt6 pour le dialogue de configuration
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QComboBox,
-    QDialog,
-    QFormLayout,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QPlainTextEdit,
-    QPushButton,
-    QSpinBox,
-    QTabWidget,
-    QVBoxLayout,
-    QWidget,
+    QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel,
+    QLineEdit, QPlainTextEdit, QPushButton, QSpinBox,
+    QTabWidget, QVBoxLayout, QWidget,
 )
 
-from config import APP_VERSION, AppSettings
+from config import APP_VERSION, AppSettings, get_config_file_path
 from ui.icon import build_app_icon
 
-class SettingsDialog(QDialog):
-    """Dialogue Paramètres généraux (Apparence, Libellé et Mots-clés)."""
+THEMES_LIST = [
+    "Pure Daylight (Clair)",
+    "Ardoise Douce (Soft Slate)",
+    "Contraste Élevé",
+    "Mode Sombre (Dark)",
+]
 
-    def __init__(self, settings: AppSettings, parent: QWidget | None = None) -> None:
+ACCENT_OPTIONS = [
+    ("Terracotta (#e05a2b)", "#e05a2b"),
+    ("Bleu Glacier (#3b82f6)", "#3b82f6"),
+    ("Vert Émeraude (#10b981)", "#10b981"),
+    ("Ambre Doré (#f59e0b)", "#f59e0b"),
+    ("Violet Améthyste (#8b5cf6)", "#8b5cf6"),
+]
+
+class SettingsDialog(QDialog):
+    """Dialogue Paramètres généraux avec en-tête illustré et accès direct par onglet."""
+
+    def __init__(self, settings: AppSettings, parent: QWidget | None = None, initial_tab: int = 0) -> None:
         super().__init__(parent)
         self.settings = settings
+        self.initial_tab = initial_tab
         self.setWindowTitle(f"Paramètres généraux ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
-        self.setMinimumSize(640, 440)
+        self.setMinimumSize(680, 480)
+        accent = getattr(self.settings, "accent_color", "#e05a2b")
         self.setStyleSheet(
-            "QDialog { background-color: #f1f5f9; color: #0f172a; font-size: 14px; }"
-            "QTabWidget::pane { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }"
-            "QTabBar::tab { background-color: #f8fafc; color: #475569; padding: 8px 16px;"
-            "border: 1px solid #e2e8f0; border-bottom: none; border-top-left-radius: 8px;"
-            "border-top-right-radius: 8px; margin-right: 4px; font-weight: 600; }"
-            "QTabBar::tab:selected { background-color: #ffffff; color: #e05a2b;"
-            "border-bottom: 2px solid #e05a2b; }"
+            f"QDialog {{ background-color: #f1f5f9; color: #0f172a; font-size: 14px; }}"
+            f"QTabWidget::pane {{ background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }}"
+            f"QTabBar::tab {{ background-color: #f8fafc; color: #475569; padding: 10px 20px;"
+            f"border: 1px solid #e2e8f0; border-bottom: none; border-top-left-radius: 8px;"
+            f"border-top-right-radius: 8px; margin-right: 6px; font-size: 14px; font-weight: 700; }}"
+            f"QTabBar::tab:selected {{ background-color: #ffffff; color: {accent};"
+            f"border-bottom: 3px solid {accent}; }}"
         )
         self._build_ui()
 
     def _build_ui(self) -> None:
-        """Construit les onglets Apparence/Polices et Mots-clés/Libellé."""
+        """Construit l'en-tête illustré (grande icône + sous-titre) et les onglets."""
         root = QVBoxLayout(self)
         root.setContentsMargins(20, 18, 20, 18)
         root.setSpacing(14)
 
-        title = QLabel("⚙️ Paramètres généraux")
-        title.setStyleSheet("font-size: 19px; font-weight: 800; color: #0f172a;")
-        root.addWidget(title)
+        # En-tête moderne : grande icône à gauche + titre gras + sous-titre chemin de sauvegarde
+        hdr = QHBoxLayout()
+        hdr.setSpacing(14)
+        ico_lbl = QLabel("⚙️")
+        ico_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        ico_lbl.setFixedSize(48, 48)
+        ico_lbl.setStyleSheet(
+            "font-size: 25px; background-color: #fff7ed;"
+            "border: 1.5px solid #fdba74; border-radius: 12px;"
+        )
+        hdr.addWidget(ico_lbl)
 
-        tabs = QTabWidget()
+        title_col = QVBoxLayout()
+        title_col.setSpacing(2)
+        title = QLabel("Paramètres d'Apparence, Thèmes & Mots-clés RGPD")
+        title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
+        sub = QLabel(f"Paramètres enregistrés automatiquement dans {get_config_file_path()}")
+        sub.setStyleSheet("font-size: 12px; color: #64748b;")
+        title_col.addWidget(title)
+        title_col.addWidget(sub)
+        hdr.addLayout(title_col, stretch=1)
+        root.addLayout(hdr)
 
-        # Onglet 1 : Apparence & Polices (double && pour afficher un vrai &)
+        self.tabs = QTabWidget()
+
+        # Onglet 1 : Apparence & Polices
         tab_ui = QWidget()
         form_ui = QFormLayout(tab_ui)
         form_ui.setContentsMargins(22, 20, 22, 20)
-        form_ui.setSpacing(16)
+        form_ui.setSpacing(15)
 
         self.combo_lang = QComboBox()
         self.combo_lang.addItem("🇫🇷 Français")
-        self.combo_lang.setMinimumWidth(210)
+        self.combo_lang.setMinimumWidth(240)
 
         self.combo_theme = QComboBox()
-        self.combo_theme.addItems(["Pure Daylight (Clair)"])
-        self.combo_theme.setMinimumWidth(210)
+        self.combo_theme.addItems(THEMES_LIST)
+        cur_th = getattr(self.settings, "ui_theme", THEMES_LIST[0])
+        if cur_th in THEMES_LIST:
+            self.combo_theme.setCurrentText(cur_th)
+        self.combo_theme.setMinimumWidth(240)
 
         self.spin_font = QSpinBox()
         self.spin_font.setRange(11, 22)
         self.spin_font.setSuffix(" px")
         self.spin_font.setValue(self.settings.ui_font_size)
-        self.spin_font.setMinimumWidth(110)
+        self.spin_font.setMinimumWidth(120)
+
+        self.combo_accent = QComboBox()
+        cur_acc = getattr(self.settings, "accent_color", "#e05a2b")
+        for idx, (lbl, hex_c) in enumerate(ACCENT_OPTIONS):
+            self.combo_accent.addItem(lbl, hex_c)
+            if hex_c.lower() == cur_acc.lower():
+                self.combo_accent.setCurrentIndex(idx)
+        self.combo_accent.setMinimumWidth(240)
 
         self.edit_label = QLineEdit(self.settings.redaction_label)
 
         form_ui.addRow("🌐 Langue de l'interface :", self.combo_lang)
         form_ui.addRow("🌗 Thème visuel :", self.combo_theme)
         form_ui.addRow("🔠 Taille de la police :", self.spin_font)
+        form_ui.addRow("🎨 Couleur d'accentuation :", self.combo_accent)
         form_ui.addRow("⬛ Libellé de caviardage :", self.edit_label)
-        tabs.addTab(tab_ui, "🎨 Apparence && Polices")
+        self.tabs.addTab(tab_ui, "✨ Apparence && Polices")
 
         # Onglet 2 : Mots-clés établissement / adresse
         tab_kw = QWidget()
         kw_layout = QVBoxLayout(tab_kw)
         kw_layout.setContentsMargins(18, 16, 18, 16)
         kw_layout.setSpacing(8)
-        kw_layout.addWidget(QLabel("Mots-clés génériques déclenchant le caviardage de ligne (1 par ligne) :"))
+        lbl_kw = QLabel("🔑 Mots-clés génériques déclenchant le caviardage de ligne (1 par ligne) :")
+        lbl_kw.setStyleSheet("font-weight: 700; color: #0f172a;")
+        kw_layout.addWidget(lbl_kw)
         self.edit_keywords = QPlainTextEdit()
         self.edit_keywords.setPlainText("\n".join(self.settings.school_keywords))
         kw_layout.addWidget(self.edit_keywords)
-        tabs.addTab(tab_kw, "🔑 Mots-clés")
+        self.tabs.addTab(tab_kw, "🔑 Mots-clés")
 
-        root.addWidget(tabs, stretch=1)
+        self.tabs.setCurrentIndex(self.initial_tab)
+        root.addWidget(self.tabs, stretch=1)
 
         footer = QHBoxLayout()
         footer.addStretch()
-
         btn_cancel = QPushButton("✕ Annuler")
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_cancel.setStyleSheet(
@@ -104,10 +144,11 @@ class SettingsDialog(QDialog):
         )
         btn_cancel.clicked.connect(self.reject)
 
+        accent = getattr(self.settings, "accent_color", "#e05a2b")
         btn_apply = QPushButton("💾 Appliquer")
         btn_apply.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_apply.setStyleSheet(
-            "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
+            f"QPushButton {{ background-color: {accent}; color: #ffffff; border: none;"
             "border-radius: 8px; padding: 8px 18px; font-weight: 700; }"
         )
         btn_apply.clicked.connect(self._apply_and_accept)
@@ -119,6 +160,8 @@ class SettingsDialog(QDialog):
     def _apply_and_accept(self) -> None:
         """Enregistre les nouveaux paramètres et ferme le dialogue."""
         self.settings.ui_font_size = int(self.spin_font.value())
+        self.settings.ui_theme = self.combo_theme.currentText()
+        self.settings.accent_color = str(self.combo_accent.currentData() or "#e05a2b")
         self.settings.redaction_label = self.edit_label.text().strip() or "[ANONYMISÉ RGPD]"
         self.settings.school_keywords = [
             ln.strip() for ln in self.edit_keywords.toPlainText().splitlines() if ln.strip()

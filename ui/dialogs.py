@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
     QDialog,
     QFrame,
     QHBoxLayout,
+    QLayout,
     QLabel,
     QMessageBox,
     QPlainTextEdit,
@@ -97,8 +98,9 @@ class AboutDialog(QDialog):
     def _build_ui(self) -> None:
         """Construit l'interface claire avec en-tête fixe et carte blanche."""
         root = QVBoxLayout(self)
-        root.setContentsMargins(20, 18, 20, 18)
-        root.setSpacing(14)
+        root.setContentsMargins(18, 12, 18, 12)
+        root.setSpacing(10)
+        root.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
 
         # Conteneur d'en-tête fixe (ne s'étire jamais au redimensionnement)
         header_widget = QWidget()
@@ -150,6 +152,7 @@ class AboutDialog(QDialog):
         # Carte centrale blanche structurée
         card = QFrame()
         card.setObjectName("AboutCard")
+        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         card.setStyleSheet(
             "QFrame#AboutCard { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
         )
@@ -303,17 +306,26 @@ class HelpDialog(QDialog):
             "border-radius: 8px; padding: 10px; font-size: 13px;"
         )
         guide.setPlainText(
-            "ÉTAPE 1 · DONNÉES (PDF source/sortie, élèves, collègues, établissement)\n"
-            "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
-            "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
-            "ÉTAPE 2 · RÉGLAGES (règles RGPD + aperçu & masquage visuel sur PDF)\n"
-            "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
-            "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
-            "   - Suppression physique de toutes les images (photo élève, logo).\n"
-            "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
-            "ÉTAPE 3 · TRAITEMENT & ÉTAPE 4 · EXPLOITATION (copie page / intégrale)\n"
-            "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
-            "   Le rapport signale immédiatement les éventuels élèves manquants."
+            """📂 ÉTAPE 1 · DONNÉES (Rassembler les fichiers de la classe)
+   • Glissez-déposez le PDF multi-pages regroupant les bulletins de la classe.
+   • Glissez-déposez ou collez la liste des élèves (NOM Prénom), celle des collègues
+     (enseignants) et les coordonnées de l'établissement (mémorisées automatiquement).
+
+⚙️ ÉTAPE 2 · RÉGLAGES (Choisir le niveau d'anonymisation)
+   • Cochez vos options RGPD : garder ou masquer les prénoms, supprimer les photos/logos,
+     éliminer automatiquement les bulletins en double d'un même élève.
+   • Cliquez sur « 🎯 Prétraiter & Définir les zones sur aperçu » pour tracer des masques
+     visuels (rectangles, cercles, gomme) appliqués à toutes les pages avec leur motif dédié.
+
+🛡️ ÉTAPE 3 · TRAITEMENT (Caviardage irréversible & Contrôle)
+   • Lancez l'anonymisation : les textes et images ciblés sont physiquement détruits du PDF
+     (aucun texte caché ne subsiste sous les bandeaux noirs).
+   • Contrôlez le bilan : effectif complet de la classe, doublons retirés et zones purgées.
+
+🚀 ÉTAPE 4 · EXPLOITATION (Conseil de classe & Assistant IA)
+   • Copiez page par page (texte brut, image HD ou fichier PDF d'un seul élève).
+   • Ou cliquez sur « 📋 Copier tout le texte intégral » pour coller toute la classe dans
+     une IA (préparation du conseil de classe, synthèse) en toute conformité RGPD."""
         )
         layout.addWidget(guide)
 
@@ -393,17 +405,26 @@ class HelpDialog(QDialog):
             "border-radius: 8px; padding: 12px; font-size: 14px;"
         )
         guide.setPlainText(
-            "ÉTAPE 1 · DONNÉES (PDF source/sortie, élèves, collègues, établissement)\n"
-            "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
-            "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
-            "ÉTAPE 2 · RÉGLAGES (règles RGPD + aperçu & masquage visuel sur PDF)\n"
-            "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
-            "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
-            "   - Suppression physique de toutes les images (photo élève, logo).\n"
-            "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
-            "ÉTAPE 3 · TRAITEMENT & ÉTAPE 4 · EXPLOITATION (copie page / intégrale)\n"
-            "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
-            "   Le rapport signale immédiatement les éventuels élèves manquants."
+            """📂 ÉTAPE 1 · DONNÉES (Rassembler les fichiers de la classe)
+   • Glissez-déposez le PDF multi-pages regroupant les bulletins de la classe.
+   • Glissez-déposez ou collez la liste des élèves (NOM Prénom), celle des collègues
+     (enseignants) et les coordonnées de l'établissement (mémorisées automatiquement).
+
+⚙️ ÉTAPE 2 · RÉGLAGES (Choisir le niveau d'anonymisation)
+   • Cochez vos options RGPD : garder ou masquer les prénoms, supprimer les photos/logos,
+     éliminer automatiquement les bulletins en double d'un même élève.
+   • Cliquez sur « 🎯 Prétraiter & Définir les zones sur aperçu » pour tracer des masques
+     visuels (rectangles, cercles, gomme) appliqués à toutes les pages avec leur motif dédié.
+
+🛡️ ÉTAPE 3 · TRAITEMENT (Caviardage irréversible & Contrôle)
+   • Lancez l'anonymisation : les textes et images ciblés sont physiquement détruits du PDF
+     (aucun texte caché ne subsiste sous les bandeaux noirs).
+   • Contrôlez le bilan : effectif complet de la classe, doublons retirés et zones purgées.
+
+🚀 ÉTAPE 4 · EXPLOITATION (Conseil de classe & Assistant IA)
+   • Copiez page par page (texte brut, image HD ou fichier PDF d'un seul élève).
+   • Ou cliquez sur « 📋 Copier tout le texte intégral » pour coller toute la classe dans
+     une IA (préparation du conseil de classe, synthèse) en toute conformité RGPD."""
         )
         layout.addWidget(guide)
 
@@ -483,17 +504,26 @@ class HelpDialog(QDialog):
             "border-radius: 8px; padding: 12px; font-size: 14px;"
         )
         guide.setPlainText(
-            "ÉTAPE 1 · DONNÉES (PDF source/sortie, élèves, collègues, établissement)\n"
-            "   Sélectionnez le PDF multi-pages regroupant les bulletins de la classe.\n"
-            "   Le fichier de sortie (*_RGPD.pdf) est proposé automatiquement.\n\n"
-            "ÉTAPE 2 · RÉGLAGES (règles RGPD + aperçu & masquage visuel sur PDF)\n"
-            "   - Caviardage réel via PyMuPDF : les glyphes sous-jacents sont détruits.\n"
-            "   - Option pour conserver le prénom tout en masquant le nom de famille.\n"
-            "   - Suppression physique de toutes les images (photo élève, logo).\n"
-            "   - Détection automatique des bulletins en double (empreinte SHA-256).\n\n"
-            "ÉTAPE 3 · TRAITEMENT & ÉTAPE 4 · EXPLOITATION (copie page / intégrale)\n"
-            "   Collez la liste officielle (NOM Prénom) ou importez un CSV.\n"
-            "   Le rapport signale immédiatement les éventuels élèves manquants."
+            """📂 ÉTAPE 1 · DONNÉES (Rassembler les fichiers de la classe)
+   • Glissez-déposez le PDF multi-pages regroupant les bulletins de la classe.
+   • Glissez-déposez ou collez la liste des élèves (NOM Prénom), celle des collègues
+     (enseignants) et les coordonnées de l'établissement (mémorisées automatiquement).
+
+⚙️ ÉTAPE 2 · RÉGLAGES (Choisir le niveau d'anonymisation)
+   • Cochez vos options RGPD : garder ou masquer les prénoms, supprimer les photos/logos,
+     éliminer automatiquement les bulletins en double d'un même élève.
+   • Cliquez sur « 🎯 Prétraiter & Définir les zones sur aperçu » pour tracer des masques
+     visuels (rectangles, cercles, gomme) appliqués à toutes les pages avec leur motif dédié.
+
+🛡️ ÉTAPE 3 · TRAITEMENT (Caviardage irréversible & Contrôle)
+   • Lancez l'anonymisation : les textes et images ciblés sont physiquement détruits du PDF
+     (aucun texte caché ne subsiste sous les bandeaux noirs).
+   • Contrôlez le bilan : effectif complet de la classe, doublons retirés et zones purgées.
+
+🚀 ÉTAPE 4 · EXPLOITATION (Conseil de classe & Assistant IA)
+   • Copiez page par page (texte brut, image HD ou fichier PDF d'un seul élève).
+   • Ou cliquez sur « 📋 Copier tout le texte intégral » pour coller toute la classe dans
+     une IA (préparation du conseil de classe, synthèse) en toute conformité RGPD."""
         )
         layout.addWidget(guide)
 
