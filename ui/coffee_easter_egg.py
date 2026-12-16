@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
     QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
 )
 
-from config import APP_NAME, APP_VERSION, get_config_file_path
+from config import APP_NAME, APP_VERSION, ISSUES_URL, get_config_file_path
 from core.sys_logger import read_system_log
 from ui.icon import build_app_icon
 from ui.tooltips import fmt_tip
@@ -25,22 +25,6 @@ ITEMS_SPEC = [
     ("🎄", 30, "Sapin RGPD"),
     ("📄", -15, "Fuite de données !"),
 ]
-
-
-def _detect_github_issues_url() -> str:
-    """Détecte automatiquement l'URL GitHub Issues du dépôt local."""
-    try:
-        res = subprocess.run(
-            ["git", "remote", "get-url", "origin"],
-            cwd=Path(__file__).resolve().parent.parent,
-            capture_output=True, text=True, timeout=3,
-        )
-        m = re.search(r"github\.com[:/]([^/]+/[^/.]+)", res.stdout.strip())
-        if m:
-            return f"https://github.com{m.group(1).lstrip(':/')}/issues/new"
-    except Exception:
-        pass
-    return "https://github.com"
 
 
 class XmasGameCanvas(QWidget):
@@ -395,7 +379,7 @@ class BugReportDialog(QDialog):
             "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
             "border-radius: 8px; padding: 8px 16px; font-weight: 700; }"
         )
-        btn_gh.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(_detect_github_issues_url())))
+        btn_gh.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(ISSUES_URL)))
 
         btn_close = QPushButton("Fermer")
         btn_close.clicked.connect(self.accept)

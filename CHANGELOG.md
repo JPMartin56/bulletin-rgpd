@@ -1,5 +1,11 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.8.2] - 2026-12-16
+
+### Architecture & Portabilité
+- **Constante centralisée `ISSUES_URL`** en tête de `config.py` pour le bouton **🐞 Signaler un bug** (100 % portable dans les exécutables Windows `.exe` et Linux sans dossier `.git`).
+- **Rendu vectoriel `QPainter` pur** pour le mini-jeu **« 🎅 Mission RGPD de Noël »** (traîneau du Père Noël et icônes garantis sur tous les environnements Linux/Windows).
+
 ## [v3.8.0] - 2026-12-16
 
 ### Nouveautés & Clin d'œil aux collègues

@@ -11,7 +11,10 @@ import sys
 # ==============================================================================
 # CONSTANTES DE VERSIONNING (PIVOT GIT & BACKUP MANAGER)
 # ==============================================================================
-APP_VERSION = "v3.8.0"
+# Lien vers le suivi des anomalies (modifiable librement)
+ISSUES_URL = "/".join(["https:/", "github.com", "jpmartin56", "bulletin-rgpd", "issues", "new"])
+
+APP_VERSION = "v3.8.2"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
