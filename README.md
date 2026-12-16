@@ -1,24 +1,50 @@
-# `bulletin-rgpd` (v2.9.1)
+# 🛡️ bulletin-rgpd (`v3.9.0`)
 
-Application desktop multiplateforme (**Linux** & **Windows portable**) permettant d'anonymiser conformément au **RGPD** des fichiers PDF multi-pages de bulletins scolaires et de vérifier l'intégralité d'une classe.
+**Studio graphique multiplateforme (Linux & Windows) d'anonymisation irréversible de bulletins scolaires PDF avant exploitation par Intelligence Artificielle ou partage pédagogique.**
 
-## Fonctionnalités clés
-* **Caviardage irréversible** : suppression réelle des caractères sous-jacents dans le flux PDF (nom de famille, prénom en option, adresse de l'élève, nom et adresse de l'établissement).
-* **Suppression définitive des images** : retrait physique de la photo de l'élève et du logo de l'établissement.
-* **Déduplication automatique** : détection et suppression des pages de bulletins en double.
-* **Contrôle de complétude de classe** : comparaison avec une liste officielle (import CSV ou copier-coller) pour signaler immédiatement tout élève absent du PDF.
-* **Mode portable Windows** : exécutable autonome `.exe` sans installation ni droits administrateur.
+Conçu pour les enseignants et équipes pédagogiques (notamment pour la préparation des conseils de classe), `bulletin-rgpd` garantit une conformité **RGPD** stricte : toutes les données personnelles détectées (élèves, enseignants, établissement, adresses, téléphones, courriels, photos d'identité, logos et zones masquées à la souris) sont **physiquement détruites** dans la structure interne du PDF (`PyMuPDF apply_redactions`), sans aucun texte caché sous les bandeaux.
 
-## Installation et lancement (Linux / Développement)
+---
+
+## ✨ Fonctionnalités clés (`v3.9.0`)
+
+- **Parcours guidé en 4 volets connectés (`1 ➔ 2 ➔ 3 ➔ 4`)** avec validation visuelle automatique en vert (`✅`) :
+  1. **📂 Étape 1 · Données** : import par glisser-déposer du PDF multi-pages, de la liste des élèves, des collègues et des coordonnées de l'établissement (mémorisés automatiquement entre deux sessions).
+  2. **⚙️ Étape 2 · Réglages** : options RGPD fines (conservation ou masquage des prénoms, dédoublonnage SHA-256 ou par élève, suppression des photos/logos, adresses/contacts), **éditeur visuel sur aperçu** avec motif dédié (`[ZONE MASQUÉE]`) et **récapitulatif en direct**.
+  3. **🛡️ Étape 3 · Traitement** : pipeline d'anonymisation irréversible en 5 passes avec barre de progression, journal technique et **bilan complet de complétude** (effectif traité, doublons retirés, élèves manquants).
+  4. **🚀 Étape 4 · Exploitation** : aperçu des pages anonymisées et copie en un clic (**page par page** : texte brut, image HD 2×, PDF mono-page ; ou **document intégral** : texte brut structuré prêt à coller dans une IA, fichier PDF complet).
+- **Personnalisation & Ergonomie** : 4 thèmes visuels (*Clair*, *Ardoise Douce*, *Contraste Élevé*, *Sombre*), 5 couleurs d'accentuation, taille de police ajustable (`11–22 px`), infobulles illustrées et aide rapide HTML intégrée.
+- **100 % hors-ligne & portable** : aucune donnée ne quitte le poste ; binaires autonomes **Windows (`.exe`)** et **Linux** compilés automatiquement via GitHub Actions.
+
+---
+
+## 🚀 Installation & Lancement rapide
+
+### Depuis les Releases (recommandé pour les collègues)
+Téléchargez directement l'exécutable correspondant à votre système depuis l'onglet **[Releases](https://github.com)** :
+- **Windows** : `bulletin-rgpd-windows-x86_64.exe` (double-clic direct, sans installation Python).
+- **Linux** : `bulletin-rgpd-linux-x86_64` (`chmod +x` puis lancement).
+
+### Depuis les sources (développement)
 ```bash
+git clone https://github.com
+cd bulletin-rgpd
 python3 -m venv .venv
 source .venv/bin/activate
 pip install -r requirements.txt
 python main.py
 ```
 
-## Compilation portable Windows
-Exécuter `build_windows.bat` sur Windows pour générer `dist\bulletin-rgpd.exe`. Le fichier `config_user.json` est enregistré automatiquement à côté de l'exécutable.
+---
 
-## 📜 Historique des versions
-Consultez le fichier [CHANGELOG.md](CHANGELOG.md) pour le détail complet des évolutions.
+## 📂 Architecture & Documentation complète
+- [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md) — Cahier des charges fonctionnel et exigences RGPD (`v3.9.0`).
+- [`ARCHITECTURE.md`](ARCHITECTURE.md) — Architecture logicielle modulaire (`core/`, `ui/`, `tests/`).
+- [`docs/GUIDE_ENSEIGNANTS.md`](docs/GUIDE_ENSEIGNANTS.md) — Guide pratique pas-à-pas pour la salle des profs.
+- [`CHANGELOG.md`](CHANGELOG.md) — Historique détaillé des versions.
+
+---
+
+## 👥 Auteurs & Licence
+- **Jean-Philippe MARTIN** *(Conception & Direction)* & **Gemini — alias « Jarvis »** *(Google)*
+- Distribué sous licence **GNU GPL v3**.
