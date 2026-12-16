@@ -1,5 +1,11 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.8.3] - 2026-12-16
+
+### Fenêtre À propos & Mises à jour
+- **Compteur dynamique de lignes de code** (`📏 X lignes (Y fichiers)`) affiché en pilule technique dans la fenêtre **À propos**.
+- **Bouton `🚀 Nouvelles versions`** relié à la constante portable `RELEASES_URL` (`config.py`) pour accéder directement aux dernières Releases Windows & Linux.
+
 ## [v3.8.2] - 2026-12-16
 
 ### Architecture & Portabilité

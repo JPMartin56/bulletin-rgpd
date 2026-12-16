@@ -14,7 +14,24 @@ import sys
 # Lien vers le suivi des anomalies (modifiable librement)
 ISSUES_URL = "/".join(["https:/", "github.com", "jpmartin56", "bulletin-rgpd", "issues", "new"])
 
-APP_VERSION = "v3.8.2"
+RELEASES_URL = "/".join(["https:/", "github.com", "jpmartin56", "bulletin-rgpd", "releases"])
+
+def get_codebase_stats() -> tuple[int, int]:
+    """Calcule le nombre de fichiers .py et de lignes de code du projet."""
+    root_dir = Path(__file__).resolve().parent
+    files, lines = 0, 0
+    for sub in ("", "core", "ui", "tests"):
+        folder = root_dir / sub if sub else root_dir
+        if folder.is_dir():
+            for p in folder.glob("*.py"):
+                try:
+                    lines += len(p.read_text(encoding="utf-8", errors="ignore").splitlines())
+                    files += 1
+                except Exception:
+                    pass
+    return lines, files
+
+APP_VERSION = "v3.8.3"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"

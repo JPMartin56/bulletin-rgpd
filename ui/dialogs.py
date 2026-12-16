@@ -262,7 +262,18 @@ class AboutDialog(QDialog):
         )
         btn_close.clicked.connect(self.accept)
 
+        btn_updates = QPushButton("🚀 Nouvelles versions")
+        btn_updates.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_updates.setToolTip("Ouvrir la page des Releases GitHub pour télécharger les mises à jour (Windows & Linux)")
+        btn_updates.setStyleSheet(
+            "QPushButton { background-color: #f0fdf4; color: #15803d; border: 1px solid #86efac;"
+            "border-radius: 8px; padding: 7px 14px; font-weight: 700; }"
+            "QPushButton:hover { background-color: #dcfce7; border-color: #4ade80; }"
+        )
+        btn_updates.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(RELEASES_URL)))
+
         footer.addWidget(btn_copy)
+        footer.addWidget(btn_updates)
         footer.addStretch()
         footer.addWidget(btn_close)
         root.addLayout(footer)
