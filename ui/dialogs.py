@@ -523,15 +523,15 @@ class HelpDialog(QDialog):
     </div>
     <ul style="margin: 0 0 0 18px; padding: 0;">
       <li style="margin-bottom: 4px;">Glissez-déposez le <b>PDF multi-pages</b> regroupant les bulletins de la classe.</li>
-      <li>Glissez-déposez ou collez la <b>liste des élèves</b> (<code>NOM Prénom</code>), celle des <b>collègues (enseignants)</b> et les <b>coordonnées de l'établissement</b> (mémorisées automatiquement).</li>
+      <li>Glissez-déposez ou collez la <b>liste des élèves</b> (<code>NOM Prénom</code>), celle des <b>collègues (enseignants)</b> et les <b>coordonnées de l’établissement</b> (mémorisées automatiquement).</li>
     </ul>
   </div>
   <div style="margin-bottom: 16px;">
     <div style="font-size: 15px; font-weight: 800; color: #c2410c; margin-bottom: 6px;">
-      ⚙️ <u>ÉTAPE 2 · RÉGLAGES (Choisir le niveau d'anonymisation)</u>
+      ⚙️ <u>ÉTAPE 2 · RÉGLAGES (Choisir le niveau d’anonymisation)</u>
     </div>
     <ul style="margin: 0 0 0 18px; padding: 0;">
-      <li style="margin-bottom: 4px;">Cochez vos <b>options RGPD</b> : garder ou masquer les prénoms, supprimer les photos/logos, éliminer automatiquement les <b>bulletins en double</b> d'un même élève.</li>
+      <li style="margin-bottom: 4px;">Cochez vos <b>options RGPD</b> : garder ou masquer les prénoms, supprimer les photos/logos, éliminer automatiquement les <b>bulletins en double</b> d’un même élève.</li>
       <li>Cliquez sur <b>« 🎯 Prétraiter &amp; Définir les zones sur aperçu »</b> pour tracer des <b>masques visuels</b> (rectangles, cercles, gomme) appliqués à toutes les pages avec leur motif dédié.</li>
     </ul>
   </div>
@@ -540,7 +540,7 @@ class HelpDialog(QDialog):
       🛡️ <u>ÉTAPE 3 · TRAITEMENT (Caviardage irréversible &amp; Contrôle)</u>
     </div>
     <ul style="margin: 0 0 0 18px; padding: 0;">
-      <li style="margin-bottom: 4px;">Lancez l'anonymisation : les textes et images ciblés sont <b>physiquement détruits du PDF</b> (aucun texte caché ne subsiste sous les bandeaux noirs).</li>
+      <li style="margin-bottom: 4px;">Lancez l’anonymisation : les textes et images ciblés sont <b>physiquement détruits du PDF</b> (aucun texte caché ne subsiste sous les bandeaux noirs).</li>
       <li>Contrôlez le <b>bilan de complétude</b> : effectif complet de la classe, doublons retirés et zones purgées.</li>
     </ul>
   </div>
