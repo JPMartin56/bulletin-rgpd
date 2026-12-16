@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.8.8] - 2026-12-16
+
+### Finitions Mini-jeu & À propos
+- Découpage strict (`setClipRect`) de la scène enneigée du mini-jeu de Noël (aucun débordement sous le cadre) et bouton *« 😏 On verra si j'ai le temps ! »*.
+
 ## [v3.8.3] - 2026-12-16
 
 ### Fenêtre À propos & Mises à jour

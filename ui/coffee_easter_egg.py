@@ -139,7 +139,7 @@ class XmasGameCanvas(QWidget):
                     "txt": f"{sign}{it['pts']}",
                     "col": "#4ade80" if it["pts"] > 0 else "#f87171",
                 })
-            elif it["y"] < 285:
+            elif it["y"] < 246:
                 kept.append(it)
         self.items = kept
         self._on_stats(self.score, self.best_score, self.time_left, True)
@@ -221,6 +221,7 @@ class XmasGameCanvas(QWidget):
         from PyQt6.QtGui import QPen
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        p.setClipRect(0, 0, 560, 270)
 
         sky = QLinearGradient(0, 0, 0, 270)
         sky.setColorAt(0.0, QColor("#0f172a"))
@@ -314,7 +315,7 @@ class ChristmasCoffeeDialog(QDialog):
         btn_replay.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_replay.clicked.connect(self.canvas.restart)
 
-        btn_close = QPushButton("☕ Promis, je paie mon café !")
+        btn_close = QPushButton("😏 On verra si j'ai le temps !")
         btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_close.setStyleSheet(
             "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
