@@ -1,3 +1,4 @@
+import webbrowser
 """Boîtes de dialogue modernes (À propos et Aide) pour bulletin-rgpd."""
 
 # Imports standards et PyQt6 pour les dialogues et interactions pilules
@@ -21,7 +22,7 @@ from PyQt6.QtWidgets import (
 )
 import pymupdf
 
-from config import APP_NAME, APP_RELEASE_DATE, APP_VERSION, get_codebase_stats
+from config import APP_NAME, APP_RELEASE_DATE, APP_VERSION, RELEASES_URL, get_codebase_stats
 from ui.icon import build_app_icon
 
 
@@ -270,7 +271,7 @@ class AboutDialog(QDialog):
             "border-radius: 8px; padding: 7px 14px; font-weight: 700; }"
             "QPushButton:hover { background-color: #dcfce7; border-color: #4ade80; }"
         )
-        btn_updates.clicked.connect(lambda: QDesktopServices.openUrl(QUrl(RELEASES_URL)))
+        btn_updates.clicked.connect(lambda: webbrowser.open(RELEASES_URL))
 
         footer.addWidget(btn_copy)
         footer.addWidget(btn_updates)
