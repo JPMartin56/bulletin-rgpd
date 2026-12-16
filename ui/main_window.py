@@ -185,7 +185,23 @@ class MainWindow(QMainWindow):
             "  border: 1px solid #c2410c; }"
         )
 
-        # ÉTAPE 1 : Données (PDF source/sortie, élèves, collègues, établissement)
+        self.steps_tabs.addTab(self._build_step1_tab(), "📂 Étape 1 · Données")
+        self.steps_tabs.addTab(self._build_step2_tab(), "⚙️ Étape 2 · Réglages")
+        self.steps_tabs.addTab(self._build_step3_tab(), "🛡️ Étape 3 · Traitement")
+        self.exploitation_panel = ExploitationPanel(self)
+        self.steps_tabs.addTab(self.exploitation_panel, "🚀 Étape 4 · Exploitation")
+        root.addWidget(self.steps_tabs, stretch=1)
+
+        status_bar = QHBoxLayout()
+        status_bar.addStretch()
+        self.btn_log_status = QPushButton("Journal : OK  🟢")
+        self.btn_log_status.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_log_status.clicked.connect(self._open_log_dialog)
+        status_bar.addWidget(self.btn_log_status)
+        root.addLayout(status_bar)
+
+    def _build_step1_tab(self) -> QWidget:
+        """Construit l'onglet Étape 1 · Données."""
         tab_step1 = QWidget()
         step1_lay = QVBoxLayout(tab_step1)
         step1_lay.setContentsMargins(12, 10, 12, 12)
@@ -295,9 +311,10 @@ class MainWindow(QMainWindow):
         btn_to_step2.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_to_step2.clicked.connect(lambda: self.steps_tabs.setCurrentIndex(1))
         step1_lay.addWidget(btn_to_step2, alignment=Qt.AlignmentFlag.AlignRight)
-        self.steps_tabs.addTab(tab_step1, "📂 Étape 1 · Données")
+        return tab_step1
 
-        # ÉTAPE 2 : Réglages (règles RGPD & prétraitement visuel sur PDF chargé)
+    def _build_step2_tab(self) -> QWidget:
+        """Construit l'onglet Étape 2 · Réglages."""
         tab_step2 = QWidget()
         step2_lay = QVBoxLayout(tab_step2)
         step2_lay.setContentsMargins(12, 10, 12, 12)
@@ -430,9 +447,10 @@ class MainWindow(QMainWindow):
         btn_to_step3.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_to_step3.clicked.connect(lambda: self.steps_tabs.setCurrentIndex(2))
         step2_lay.addWidget(btn_to_step3, alignment=Qt.AlignmentFlag.AlignRight)
-        self.steps_tabs.addTab(tab_step2, "⚙️ Étape 2 · Réglages")
+        return tab_step2
 
-        # ÉTAPE 3 : Traitement intégré (ordre logique : Titre -> Barre -> Bouton Lancer -> Rapport plein écran)
+    def _build_step3_tab(self) -> QWidget:
+        """Construit l'onglet Étape 3 · Traitement."""
         tab_step3 = QWidget()
         step3_lay = QVBoxLayout(tab_step3)
         step3_lay.setContentsMargins(12, 10, 12, 12)
@@ -449,22 +467,7 @@ class MainWindow(QMainWindow):
         btn_to_step4.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_to_step4.clicked.connect(self._go_to_exploitation_step)
         step3_lay.addWidget(btn_to_step4, alignment=Qt.AlignmentFlag.AlignRight)
-        self.steps_tabs.addTab(tab_step3, "🛡️ Étape 3 · Traitement")
-
-        # ÉTAPE 4 : Exploitation (copie page par page et document intégral)
-        self.exploitation_panel = ExploitationPanel(self)
-        self.steps_tabs.addTab(self.exploitation_panel, "🚀 Étape 4 · Exploitation")
-
-        root.addWidget(self.steps_tabs, stretch=1)
-
-        # Barre inférieure avec badge Journal système
-        status_bar = QHBoxLayout()
-        status_bar.addStretch()
-        self.btn_log_status = QPushButton("Journal : OK  🟢")
-        self.btn_log_status.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.btn_log_status.clicked.connect(self._open_log_dialog)
-        status_bar.addWidget(self.btn_log_status)
-        root.addLayout(status_bar)
+        return tab_step3
 
     # Méthode _apply_font_size
     def _apply_font_size(self) -> None:

@@ -375,3 +375,22 @@ def _apply_true_redactions(
                         sh.finish(color=(0, 0, 0), width=ov["rad"] * 2, lineCap=1, lineJoin=1)
             sh.commit()
     return count
+
+
+def extract_full_document_text(doc: pymupdf.Document) -> str:
+    """Assemble le texte brut RGPD de toutes les pages avec séparateurs explicites."""
+    total = len(doc)
+    blocks: list[str] = []
+    for idx in range(total):
+        txt = doc[idx].get_text("text").strip()
+        blocks.append(f"=== Page {idx + 1} / {total} ===\n{txt or '[Page sans texte]'}")
+    return "\n\n".join(blocks)
+
+
+def export_single_page_pdf(doc: pymupdf.Document, page_index: int, dest_path: Path) -> Path:
+    """Extrait une page unique vers un fichier PDF autonome."""
+    single_doc = pymupdf.open()
+    single_doc.insert_pdf(doc, from_page=page_index, to_page=page_index)
+    single_doc.save(str(dest_path))
+    single_doc.close()
+    return dest_path

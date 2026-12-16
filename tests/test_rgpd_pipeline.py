@@ -152,7 +152,7 @@ def test_full_5_steps_rgpd_pipeline(tmp_path: Path) -> None:
 def test_exploitation_page_and_full_export(tmp_path):
     """Vérifie l'extraction du texte intégral et l'export PDF mono-page."""
     import pymupdf
-    from ui.exploitation_panel import export_single_page_pdf, extract_full_document_text
+    from core.pdf_anonymizer import export_single_page_pdf, extract_full_document_text
 
     src_pdf = tmp_path / "demo_rgpd.pdf"
     doc = pymupdf.open()

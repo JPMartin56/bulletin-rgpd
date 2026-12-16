@@ -1,5 +1,11 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.4.3] - 2026-12-16
+
+### Corrections & CI
+- Découplage des fonctions d'export PDF/texte dans `core/pdf_anonymizer.py` (tests `pytest` compatibles sans serveur graphique `libEGL`).
+- Nettoyage AST (`18/18 Parfait` au Bilan de santé).
+
 ## [v3.4.1] - 2026-12-16
 
 ### Nouveautés & Améliorations UX
