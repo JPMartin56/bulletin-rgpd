@@ -140,7 +140,7 @@ class AboutDialog(QDialog):
         top_line.addStretch()
 
         lbl_sub = QLabel(
-            f"📅 Release du {APP_RELEASE_DATE}  •  Studio d'anonymisation RGPD de bulletins"
+            f"📅 Release du {APP_RELEASE_DATE}  •  Studio d'anonymisation RGPD  •  📏 {get_codebase_stats()[0]:,} lignes ({get_codebase_stats()[1]} fichiers)".replace(",", " ")
         )
         lbl_sub.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         lbl_sub.setStyleSheet("font-size: 12px; color: #475569;")
@@ -282,7 +282,7 @@ class AboutDialog(QDialog):
         """Copie les métadonnées de version dans le presse-papiers système."""
         # Formatage propre des informations techniques
         info = (
-            f"{APP_NAME} {APP_VERSION} ({APP_RELEASE_DATE})\n"
+            f"{APP_NAME} {APP_VERSION} ({APP_RELEASE_DATE}) — {get_codebase_stats()[0]:,} lignes ({get_codebase_stats()[1]} fichiers)\n".replace(",", " ")
             f"Python {platform.python_version()} | PyQt6 {PYQT_VERSION_STR} | "
             f"PyMuPDF {pymupdf.__version__} | OS {platform.system()}"
         )
