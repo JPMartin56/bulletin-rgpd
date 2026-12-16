@@ -24,6 +24,7 @@ from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import StudentRecord
 from ui.audit_viewer import AuditViewerDialog
 from ui.icon import build_app_icon
+from ui.tooltips import fmt_tip
 
 STEP_TITLES = {
     1: "Étape 1 : Détection et suppression des pages en double",
@@ -131,6 +132,7 @@ class ExecutionAuditDialog(QDialog):
         self.btn_inline_run.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_inline_run.setStyleSheet("font-size: 14px; font-weight: 800;")
         self.btn_inline_run.setVisible(self.embedded)
+        self.btn_inline_run.setToolTip(fmt_tip("⚡ Lancer l'anonymisation RGPD", "Exécute les 5 étapes de nettoyage irréversible et génère le PDF anonymisé."))
         root.addWidget(self.btn_inline_run)
 
         steps_card = QFrame()
@@ -182,6 +184,7 @@ class ExecutionAuditDialog(QDialog):
         rep_hdr.addStretch()
         self.btn_copy_top = QPushButton("📋 Copier le bilan")
         self.btn_copy_top.setEnabled(False)
+        self.btn_copy_top.setToolTip(fmt_tip("📋 Copier le bilan d'audit", "Copie la synthèse complète (élèves trouvés, doublons retirés, zones purgées) dans le presse-papiers."))
         self.btn_copy_top.clicked.connect(self._copy_report)
         if self.embedded:
             rep_hdr.addWidget(self.btn_copy_top)

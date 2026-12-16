@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QMessageBox,
     QPlainTextEdit,
+    QTextBrowser,
     QPushButton,
     QSizePolicy,
     QToolTip,
@@ -486,7 +487,7 @@ class HelpDialog(QDialog):
         # Fenêtre d'aide rapide avec icône native et police lisible
         self.setWindowTitle(f"Aide rapide — {APP_NAME} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
-        self.setMinimumSize(680, 460)
+        self.setMinimumSize(740, 580)
         self.setStyleSheet("QDialog { background-color: #f8fafc; color: #0f172a; }")
 
         layout = QVBoxLayout(self)
@@ -497,34 +498,50 @@ class HelpDialog(QDialog):
         title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
         layout.addWidget(title)
 
-        guide = QPlainTextEdit()
-        guide.setReadOnly(True)
+        guide = QTextBrowser()
+        guide.setOpenExternalLinks(False)
         guide.setStyleSheet(
-            "background-color: #ffffff; color: #1e293b; border: 1px solid #e2e8f0;"
-            "border-radius: 8px; padding: 12px; font-size: 14px;"
+            "QTextBrowser { background-color: #ffffff; color: #1e293b; border: 1px solid #e2e8f0;"
+            "border-radius: 10px; padding: 16px; font-size: 14px; }"
         )
-        guide.setPlainText(
-            """📂 ÉTAPE 1 · DONNÉES (Rassembler les fichiers de la classe)
-   • Glissez-déposez le PDF multi-pages regroupant les bulletins de la classe.
-   • Glissez-déposez ou collez la liste des élèves (NOM Prénom), celle des collègues
-     (enseignants) et les coordonnées de l'établissement (mémorisées automatiquement).
-
-⚙️ ÉTAPE 2 · RÉGLAGES (Choisir le niveau d'anonymisation)
-   • Cochez vos options RGPD : garder ou masquer les prénoms, supprimer les photos/logos,
-     éliminer automatiquement les bulletins en double d'un même élève.
-   • Cliquez sur « 🎯 Prétraiter & Définir les zones sur aperçu » pour tracer des masques
-     visuels (rectangles, cercles, gomme) appliqués à toutes les pages avec leur motif dédié.
-
-🛡️ ÉTAPE 3 · TRAITEMENT (Caviardage irréversible & Contrôle)
-   • Lancez l'anonymisation : les textes et images ciblés sont physiquement détruits du PDF
-     (aucun texte caché ne subsiste sous les bandeaux noirs).
-   • Contrôlez le bilan : effectif complet de la classe, doublons retirés et zones purgées.
-
-🚀 ÉTAPE 4 · EXPLOITATION (Conseil de classe & Assistant IA)
-   • Copiez page par page (texte brut, image HD ou fichier PDF d'un seul élève).
-   • Ou cliquez sur « 📋 Copier tout le texte intégral » pour coller toute la classe dans
-     une IA (préparation du conseil de classe, synthèse) en toute conformité RGPD."""
-        )
+        guide.setHtml("""<div style="font-family: sans-serif; line-height: 1.55; color: #1e293b;">
+  <div style="margin-bottom: 16px;">
+    <div style="font-size: 15px; font-weight: 800; color: #c2410c; margin-bottom: 6px;">
+      📂 <u>ÉTAPE 1 · DONNÉES (Rassembler les fichiers de la classe)</u>
+    </div>
+    <ul style="margin: 0 0 0 18px; padding: 0;">
+      <li style="margin-bottom: 4px;">Glissez-déposez le <b>PDF multi-pages</b> regroupant les bulletins de la classe.</li>
+      <li>Glissez-déposez ou collez la <b>liste des élèves</b> (<code>NOM Prénom</code>), celle des <b>collègues (enseignants)</b> et les <b>coordonnées de l'établissement</b> (mémorisées automatiquement).</li>
+    </ul>
+  </div>
+  <div style="margin-bottom: 16px;">
+    <div style="font-size: 15px; font-weight: 800; color: #c2410c; margin-bottom: 6px;">
+      ⚙️ <u>ÉTAPE 2 · RÉGLAGES (Choisir le niveau d'anonymisation)</u>
+    </div>
+    <ul style="margin: 0 0 0 18px; padding: 0;">
+      <li style="margin-bottom: 4px;">Cochez vos <b>options RGPD</b> : garder ou masquer les prénoms, supprimer les photos/logos, éliminer automatiquement les <b>bulletins en double</b> d'un même élève.</li>
+      <li>Cliquez sur <b>« 🎯 Prétraiter &amp; Définir les zones sur aperçu »</b> pour tracer des <b>masques visuels</b> (rectangles, cercles, gomme) appliqués à toutes les pages avec leur motif dédié.</li>
+    </ul>
+  </div>
+  <div style="margin-bottom: 16px;">
+    <div style="font-size: 15px; font-weight: 800; color: #15803d; margin-bottom: 6px;">
+      🛡️ <u>ÉTAPE 3 · TRAITEMENT (Caviardage irréversible &amp; Contrôle)</u>
+    </div>
+    <ul style="margin: 0 0 0 18px; padding: 0;">
+      <li style="margin-bottom: 4px;">Lancez l'anonymisation : les textes et images ciblés sont <b>physiquement détruits du PDF</b> (aucun texte caché ne subsiste sous les bandeaux noirs).</li>
+      <li>Contrôlez le <b>bilan de complétude</b> : effectif complet de la classe, doublons retirés et zones purgées.</li>
+    </ul>
+  </div>
+  <div>
+    <div style="font-size: 15px; font-weight: 800; color: #1d4ed8; margin-bottom: 6px;">
+      🚀 <u>ÉTAPE 4 · EXPLOITATION (Conseil de classe &amp; Assistant IA)</u>
+    </div>
+    <ul style="margin: 0 0 0 18px; padding: 0;">
+      <li style="margin-bottom: 4px;">Copiez <b>page par page</b> (texte brut, image HD ou fichier PDF d'un seul élève).</li>
+      <li>Ou cliquez sur <b>« 📋 Copier tout le texte intégral »</b> pour coller toute la classe dans une <b>IA</b> (préparation du conseil de classe, synthèse) en toute conformité RGPD.</li>
+    </ul>
+  </div>
+</div>""")
         layout.addWidget(guide)
 
         btn_ok = QPushButton("✓ Compris")

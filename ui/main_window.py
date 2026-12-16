@@ -40,9 +40,13 @@ from ui.log_dialog import SystemLogDialog
 from ui.missing_files_dialog import MissingFilesDialog
 from ui.settings_dialog import SettingsDialog
 from ui.template_editor import TemplateEditorDialog
+from ui.tooltips import apply_global_tooltip_theme, fmt_tip
 
 # Méthode _fmt_tip
 def _fmt_tip(title: str, body: str, hint: str = "") -> str:
+    return fmt_tip(title, body, hint)
+
+def _legacy_fmt_tip(title: str, body: str, hint: str = "") -> str:
     """Formate une infobulle HTML homogène avec le dialogue À propos."""
     extra = f"<br><span style='color:#0284c7;'>{hint}</span>" if hint else ""
     return f"<div style='padding:4px;'><b>{title}</b><br><br>{body}{extra}</div>"
@@ -79,7 +83,7 @@ class StepTabBar(QTabBar):
                 painter.setFont(f_ar)
                 painter.drawText(arrow_r, Qt.AlignmentFlag.AlignCenter, "➔")
                 painter.restore()
-            rect = full_r.adjusted(0, 3 if not is_sel else 0, -24 if idx < count - 1 else -2, 2 if is_sel else -3)
+            rect = full_r.adjusted(0, 7 if not is_sel else 0, -24 if idx < count - 1 else -2, 2 if is_sel else -2)
             if is_sel:
                 bg = QColor("#16a34a") if is_ok else ac_c
                 bd = QColor("#15803d") if is_ok else ac_c.darker(115)
@@ -130,6 +134,7 @@ class MainWindow(QMainWindow):
         self.redaction_label_edit.textChanged.connect(self._refresh_workflow_states)
         self.zone_redaction_label_edit.textChanged.connect(self._refresh_workflow_states)
         self._load_settings_into_ui()
+        self._install_rich_tooltips()
         self._apply_font_size()
         self._refresh_log_badge()
 
@@ -206,12 +211,16 @@ class MainWindow(QMainWindow):
 
         self.steps_tabs = QTabWidget()
         self.steps_tabs.setTabBar(StepTabBar(self.steps_tabs))
+        self.steps_tabs.setTabToolTip(3, fmt_tip("🚀 Étape 4 · Exploitation", "Copiez le texte brut ou les fichiers PDF (page par page ou intégral)."))
+        self.steps_tabs.setTabToolTip(2, fmt_tip("🛡️ Étape 3 · Traitement", "Lancez le caviardage irréversible et vérifiez le rapport d'audit complet."))
+        self.steps_tabs.setTabToolTip(1, fmt_tip("⚙️ Étape 2 · Réglages", "Choisissez vos règles RGPD et tracez vos masques visuels sur l'aperçu PDF."))
+        self.steps_tabs.setTabToolTip(0, fmt_tip("📂 Étape 1 · Données", "Rassemblez le PDF source, la liste des élèves, des collègues et de l'établissement."))
         self.steps_tabs.currentChanged.connect(lambda idx: (self._go_to_exploitation_step() if idx == 3 else self._sync_pane_frame_style()))
         self.steps_tabs.setDocumentMode(False)
         self.steps_tabs.setStyleSheet(
             "QTabWidget::pane { border: 2px solid #cbd5e1; border-radius: 12px; background: #f8fafc; top: -1px; }"
             "QTabBar { background: transparent; }"
-            "QTabBar::tab { font-weight: 700; font-size: 13px; padding: 10px 34px 10px 18px; background: transparent; border: none; }"
+            "QTabBar::tab { font-weight: 700; font-size: 13px; padding: 14px 34px 10px 18px; background: transparent; border: none; }"
         )
 
         self.steps_tabs.addTab(self._build_step1_tab(), "📂 Étape 1 · Données")
@@ -225,6 +234,7 @@ class MainWindow(QMainWindow):
         status_bar.addStretch()
         self.btn_log_status = QPushButton("Journal : OK  🟢")
         self.btn_log_status.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.btn_log_status.setToolTip(fmt_tip("🩺 Journal système & diagnostics", "Cliquez pour consulter le journal d'exécution détaillé ou effacer les alertes."))
         self.btn_log_status.clicked.connect(self._open_log_dialog)
         status_bar.addWidget(self.btn_log_status)
         root.addLayout(status_bar)
@@ -362,6 +372,7 @@ class MainWindow(QMainWindow):
         btn_to_step2.setObjectName("PrimaryAction")
         btn_to_step2.setFixedHeight(40)
         btn_to_step2.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_to_step2.setToolTip(fmt_tip("⚙️ Étape 2 · Réglages", "Passez à la configuration des règles RGPD et au masquage visuel sur aperçu."))
         btn_to_step2.clicked.connect(lambda: self.steps_tabs.setCurrentIndex(1))
         step1_lay.addWidget(btn_to_step2, alignment=Qt.AlignmentFlag.AlignRight)
         return tab_step1
@@ -499,6 +510,7 @@ class MainWindow(QMainWindow):
         btn_to_step3.setObjectName("PrimaryAction")
         btn_to_step3.setFixedHeight(40)
         btn_to_step3.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_to_step3.setToolTip(fmt_tip("🛡️ Étape 3 · Traitement", "Passez à l'écran d'anonymisation irréversible et de contrôle de complétude."))
         btn_to_step3.clicked.connect(lambda: self.steps_tabs.setCurrentIndex(2))
         step2_lay.addWidget(btn_to_step3, alignment=Qt.AlignmentFlag.AlignRight)
         return tab_step2
@@ -519,11 +531,57 @@ class MainWindow(QMainWindow):
         btn_to_step4.setObjectName("PrimaryAction")
         btn_to_step4.setFixedHeight(40)
         btn_to_step4.setCursor(Qt.CursorShape.PointingHandCursor)
+        btn_to_step4.setToolTip(fmt_tip("🚀 Étape 4 · Exploitation", "Accédez aux outils de copie page par page et intégrale prêts pour l'IA."))
         btn_to_step4.clicked.connect(self._go_to_exploitation_step)
         step3_lay.addWidget(btn_to_step4, alignment=Qt.AlignmentFlag.AlignRight)
         return tab_step3
 
     # Méthode _apply_font_size
+    def _install_rich_tooltips(self) -> None:
+        """Pose une infobulle blanche illustrée (icône + titre) sur chaque contrôle de l'interface."""
+        mapping = [
+            (self.drop_zone, "📄 Zone de dépôt PDF", "Glissez-déposez ici le fichier PDF multi-pages regroupant les bulletins de la classe."),
+            (self.input_edit, "📂 Chemin du PDF source", "Chemin complet du document PDF original contenant les bulletins à anonymiser."),
+            (self.output_edit, "💾 Fichier PDF de destination", "Chemin du fichier anonymisé (*_RGPD.pdf) qui sera généré à l'Étape 3."),
+            (self.csv_drop_zone, "👨‍🎓 Import liste des élèves", "Glissez-déposez un fichier CSV ou TXT (NOM Prénom) pour caviarder tous les élèves et contrôler l'effectif."),
+            (self.roster_edit, "📝 Liste nominative des élèves", "Un élève par ligne (NOM Prénom). Permet aussi de détecter les bulletins en double et les élèves manquants."),
+            (self.teachers_drop_zone, "👩‍🏫 Import liste des collègues", "Glissez-déposez un fichier CSV ou TXT contenant les noms des enseignants à anonymiser."),
+            (self.teachers_edit, "📝 Liste des collègues (enseignants)", "Un enseignant par ligne. Leurs noms de famille (et prénoms si coché) seront masqués partout."),
+            (self.school_drop_zone, "🏫 Import données établissement", "Glissez-déposez un fichier texte contenant le nom du lycée/collège, l'adresse, le téléphone et l'email."),
+            (self.school_lines_edit, "🏢 Coordonnées de l'établissement", "Une ligne par information exacte (nom, rue, code postal, téléphone, courriel) à supprimer du PDF."),
+            (self.chk_deduplicate, "♻ Pages identiques en double", "Supprime automatiquement les pages strictement identiques (empreinte SHA-256) avant traitement."),
+            (self.chk_dedup_student, "👥 Doublons d'un même élève", "Si un élève apparaît plusieurs fois dans le PDF, ne conserve que son premier bulletin."),
+            (self.chk_keep_first, "🙂 Conserver le prénom des élèves", "Masque uniquement le nom de famille de l'élève tout en gardant son prénom lisible pour l'IA."),
+            (self.chk_keep_prof_first, "🙂 Conserver le prénom des collègues", "Masque le nom de famille des enseignants tout en conservant leur prénom."),
+            (self.chk_remove_images, "🖼 Supprimer toutes les images", "Purge physiquement toutes les photos d'identité, logos d'établissement et signatures numérisées."),
+            (self.chk_contacts, "📞 Masquer téléphones, emails & établissement", "Détecte et détruit les numéros de téléphone, adresses e-mail et lignes de l'établissement."),
+            (self.chk_student_addr, "🏠 Masquer les adresses des élèves", "Détecte et caviarde les adresses postales personnelles (numéro, rue, code postal, ville)."),
+            (self.redaction_label_edit, "⬛ Motif général de caviardage", "Texte de remplacement affiché sur les données personnelles supprimées (ex. [ANONYMISÉ RGPD])."),
+            (self.zone_redaction_label_edit, "🎯 Motif des zones visuelles", "Texte de remplacement spécifique pour les masques tracés manuellement sur l'aperçu (ex. [ZONE MASQUÉE])."),
+            (self.btn_clear_shapes, "🗑 Effacer les formes tracées", "Supprime toutes les zones visuelles enregistrées pour repartir d'un aperçu vierge."),
+            (self.btn_log_status, "🩺 Journal système & diagnostics", "Ouvre le journal d'exécution détaillé pour consulter ou effacer les événements."),
+        ]
+        for widget, title, body in mapping:
+            if widget is not None:
+                widget.setToolTip(fmt_tip(title, body))
+
+        # Infobulles sur tous les boutons d'action par libellé
+        btn_tips = {
+            "Source...": ("📂 Choisir le PDF source", "Ouvre l'explorateur de fichiers pour sélectionner le PDF des bulletins de la classe."),
+            "Sortie...": ("💾 Choisir le fichier de sortie", "Définit l'emplacement et le nom du PDF anonymisé (*_RGPD.pdf) à produire."),
+            "Importer CSV...": ("📥 Importer un fichier CSV / TXT", "Charge une liste de noms depuis un fichier tableur ou texte (UTF-8 ou Latin-1)."),
+            "Mots-clés...": ("🔑 Gérer les mots-clés RGPD", "Ouvre directement l'onglet Mots-clés des Préférences pour ajuster les termes déclencheurs."),
+            "Passer à l'Étape 2": ("⚙️ Étape 2 · Réglages", "Passe à la configuration des règles RGPD et au masquage visuel sur l'aperçu PDF."),
+            "Passer à l'Étape 3": ("🛡️ Étape 3 · Traitement", "Passe à l'écran d'anonymisation irréversible et de contrôle de complétude."),
+            "Passer à l'Étape 4": ("🚀 Étape 4 · Exploitation", "Accède aux outils de copie page par page et intégrale prêts pour l'IA."),
+        }
+        for btn in self.findChildren(QPushButton):
+            txt = btn.text()
+            for key, (t_b, b_b) in btn_tips.items():
+                if key in txt:
+                    btn.setToolTip(fmt_tip(t_b, b_b))
+                    break
+
     def _apply_font_size(self) -> None:
         """Applique Pure Daylight avec ascenseurs, cases à cocher et bouton principal blindés."""
         sz = self.settings.ui_font_size
@@ -541,12 +599,7 @@ class MainWindow(QMainWindow):
             self.steps_tabs.tabBar().update()
         check_png = ensure_check_mark_png(get_config_file_path().parent / 'check_white.png')
         check_url = check_png.as_posix()
-        _qapp = QApplication.instance()
-        if isinstance(_qapp, QApplication):
-            _qapp.setStyleSheet(
-                "QToolTip { background-color: #ffffff; color: #0f172a; border: 2px solid " + acc + "; "
-                "border-radius: 8px; padding: 6px 10px; font-size: 13px; }"
-            )
+        apply_global_tooltip_theme(acc, sz)
         self.setStyleSheet(
             f"QMainWindow, QWidget#CentralRoot {{ background-color: {bg_root}; color: {fg_txt}; font-size: {sz}px; }}"
             f"QLabel, QCheckBox, QLineEdit, QPlainTextEdit {{ font-size: {sz}px; color: {fg_txt}; }}"
@@ -574,8 +627,6 @@ class MainWindow(QMainWindow):
             "QPushButton#PrimaryAction { background-color: " + acc + "; color: #ffffff; border: none; "
             "border-radius: 9px; font-weight: 800; font-size: 15px; padding: 9px 18px; }"
             "QPushButton#PrimaryAction:hover { background-color: #c2410c; color: #ffffff; }"
-            "QToolTip { background-color: #ffffff; color: #0f172a; border: 2px solid " + acc + "; "
-            "border-radius: 8px; padding: 6px; font-size: 13px; }"
         )
 
     # Méthode _load_settings_into_ui

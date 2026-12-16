@@ -1,5 +1,13 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.7.2] - 2026-12-16
+
+### Finitions Ergonomiques & UX
+- **Infobulles blanches unifiées (`ui/tooltips.py`)** avec icône, titre en gras et bordure arrondie colorée sur l'ensemble des boutons, zones de dépôt, cases à cocher et onglets (compatible KDE/X11 sans cadre sombre).
+- **Volet actif en relief (`+7 px`)** avec cadre coloré continu et passage automatique au vert `✅` dès validation de chaque étape.
+- **Guide rapide HTML (`❓`)** enrichi avec titres soulignés, mots-clés en gras et présentation pédagogique des **4 étapes** pour les enseignants.
+- **Étape 4 · Exploitation** : grille 2×2 / 1+2 équilibrée et largeur de fenêtre verrouillée quelle que soit la longueur du nom de fichier.
+
 ## [v3.6.8] - 2026-12-16
 
 ### Documentation & Ergonomie

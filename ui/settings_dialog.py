@@ -9,6 +9,7 @@ from PyQt6.QtWidgets import (
 
 from config import APP_VERSION, AppSettings, get_config_file_path
 from ui.icon import build_app_icon
+from ui.tooltips import fmt_tip
 
 THEMES_LIST = [
     "Pure Daylight (Clair)",
@@ -94,12 +95,14 @@ class SettingsDialog(QDialog):
         if cur_th in THEMES_LIST:
             self.combo_theme.setCurrentText(cur_th)
         self.combo_theme.setMinimumWidth(240)
+        self.combo_theme.setToolTip(fmt_tip("🌗 Thème visuel", "Choisissez l'ambiance lumineuse de l'interface (Clair, Ardoise Douce, Contraste Élevé ou Sombre)."))
 
         self.spin_font = QSpinBox()
         self.spin_font.setRange(11, 22)
         self.spin_font.setSuffix(" px")
         self.spin_font.setValue(self.settings.ui_font_size)
         self.spin_font.setMinimumWidth(120)
+        self.spin_font.setToolTip(fmt_tip("🔠 Taille de la police", "Ajuste la taille du texte dans toute l'application (de 11 px à 22 px)."))
 
         self.combo_accent = QComboBox()
         cur_acc = getattr(self.settings, "accent_color", "#e05a2b")
@@ -108,6 +111,7 @@ class SettingsDialog(QDialog):
             if hex_c.lower() == cur_acc.lower():
                 self.combo_accent.setCurrentIndex(idx)
         self.combo_accent.setMinimumWidth(240)
+        self.combo_accent.setToolTip(fmt_tip("🎨 Couleur d'accentuation", "Personnalise la couleur des boutons principaux, cases cochées et onglets actifs."))
 
         self.edit_label = QLineEdit(self.settings.redaction_label)
 
@@ -151,6 +155,7 @@ class SettingsDialog(QDialog):
             f"QPushButton {{ background-color: {accent}; color: #ffffff; border: none;"
             "border-radius: 8px; padding: 8px 18px; font-weight: 700; }"
         )
+        btn_apply.setToolTip(fmt_tip("💾 Enregistrer et appliquer", "Sauvegarde vos préférences et met à jour immédiatement l'interface."))
         btn_apply.clicked.connect(self._apply_and_accept)
 
         footer.addWidget(btn_cancel)
