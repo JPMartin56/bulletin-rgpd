@@ -21,7 +21,7 @@ from PyQt6.QtWidgets import (
 )
 import pymupdf
 
-from config import APP_NAME, APP_RELEASE_DATE, APP_VERSION
+from config import APP_NAME, APP_RELEASE_DATE, APP_VERSION, get_codebase_stats
 from ui.icon import build_app_icon
 
 

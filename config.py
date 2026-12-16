@@ -31,7 +31,7 @@ def get_codebase_stats() -> tuple[int, int]:
                     pass
     return lines, files
 
-APP_VERSION = "v3.8.5"
+APP_VERSION = "v3.8.6"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
