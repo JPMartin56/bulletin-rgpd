@@ -282,7 +282,7 @@ class AboutDialog(QDialog):
         """Copie les métadonnées de version dans le presse-papiers système."""
         # Formatage propre des informations techniques
         info = (
-            f"{APP_NAME} {APP_VERSION} ({APP_RELEASE_DATE}) — {get_codebase_stats()[0]:,} lignes ({get_codebase_stats()[1]} fichiers)\n".replace(",", " ")
+            f"{APP_NAME} {APP_VERSION} ({APP_RELEASE_DATE}) — {get_codebase_stats()[0]} lignes ({get_codebase_stats()[1]} fichiers)\n"
             f"Python {platform.python_version()} | PyQt6 {PYQT_VERSION_STR} | "
             f"PyMuPDF {pymupdf.__version__} | OS {platform.system()}"
         )
