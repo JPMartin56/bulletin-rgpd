@@ -1,4 +1,4 @@
-"""Vérification asynchrone et non bloquante des nouvelles Releases GitHub."""
+"""Vérification asynchrone et non bloquante des nouvelles versions GitHub."""
 
 import json
 import re
@@ -9,35 +9,59 @@ from PyQt6.QtCore import QThread, pyqtSignal
 from config import APP_VERSION, RELEASES_URL
 
 def parse_version_tuple(tag: str) -> tuple[int, ...]:
-    """Convertit un tag comme 'v3.9.8' en tuple d'entiers (3, 9, 8)."""
+    """Convertit un tag comme 'v3.9.9' en tuple d'entiers (3, 9, 9)."""
     nums = [int(x) for x in re.findall(r"\d+", tag)]
     return tuple(nums) if nums else (0,)
 
-def _build_latest_api_url() -> str:
-    """Construit proprement l'URL API GitHub Releases latest à partir de RELEASES_URL."""
+def _build_api_endpoints() -> tuple[str, str]:
+    """Construit les endpoints GitHub Releases latest et Tags depuis RELEASES_URL."""
     parsed = urlparse(RELEASES_URL)
     parts = [p for p in parsed.path.split("/") if p]
     if not parsed.netloc or len(parts) < 2:
-        return ""
-    owner, repo = parts[0], parts[1]
-    return f"https://api.{parsed.netloc}/repos/{owner}/{repo}/releases/latest"
+        return "", ""
+    base = f"https://api.{parsed.netloc}/repos/{parts[0]}/{parts[1]}"
+    return f"{base}/releases/latest", f"{base}/tags?per_page=5"
 
 class UpdateCheckWorker(QThread):
     """Thread léger vérifiant si une version plus récente existe sur GitHub."""
 
     update_available = pyqtSignal(str, str)
 
+    def _fetch_json(self, url: str):
+        req = urllib.request.Request(url, headers={"User-Agent": "bulletin-rgpd-updater"})
+        with urllib.request.urlopen(req, timeout=4.0) as resp:
+            return json.loads(resp.read().decode("utf-8", errors="ignore"))
+
     def run(self) -> None:
-        api_url = _build_latest_api_url()
-        if not api_url:
+        rel_url, tags_url = _build_api_endpoints()
+        if not rel_url:
             return
+        candidates: list[tuple[str, str]] = []
         try:
-            req = urllib.request.Request(api_url, headers={"User-Agent": "bulletin-rgpd-updater"})
-            with urllib.request.urlopen(req, timeout=4.0) as resp:
-                data = json.loads(resp.read().decode("utf-8", errors="ignore"))
-            latest_tag = str(data.get("tag_name", "")).strip()
-            html_url = str(data.get("html_url", RELEASES_URL)).strip() or RELEASES_URL
-            if latest_tag and parse_version_tuple(latest_tag) > parse_version_tuple(APP_VERSION):
-                self.update_available.emit(latest_tag, html_url)
+            data = self._fetch_json(rel_url)
+            tag = str(data.get("tag_name", "")).strip()
+            html_u = str(data.get("html_url", RELEASES_URL)).strip() or RELEASES_URL
+            if tag:
+                candidates.append((tag, html_u))
         except Exception:
-            return
+            pass
+        try:
+            tags_data = self._fetch_json(tags_url)
+            if isinstance(tags_data, list):
+                for item in tags_data:
+                    t_name = str(item.get("name", "")).strip()
+                    if t_name:
+                        candidates.append((t_name, RELEASES_URL))
+        except Exception:
+            pass
+
+        best_tag, best_url = "", RELEASES_URL
+        best_tuple = parse_version_tuple(APP_VERSION)
+        for tag, url in candidates:
+            tup = parse_version_tuple(tag)
+            if tup > best_tuple:
+                best_tuple = tup
+                best_tag = tag
+                best_url = url
+        if best_tag:
+            self.update_available.emit(best_tag, best_url)

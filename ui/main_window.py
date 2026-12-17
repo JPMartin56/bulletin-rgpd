@@ -172,9 +172,10 @@ class MainWindow(QMainWindow):
         """Colore la capsule de version en vert émeraude cliquable lorsqu'une mise à jour existe."""
         self._update_found = True
         self.ver_card.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.ver_card.setObjectName("VerCapsuleUpdate")
         self.ver_card.setStyleSheet(
-            "QFrame#VerCapsule { background-color: #f3e8ff; border: 2px solid #7c3aed; border-radius: 10px; }"
-            "QFrame#VerCapsule:hover { background-color: #e9d5ff; }"
+            "QFrame#VerCapsuleUpdate { background-color: #f3e8ff; border: 2px solid #7c3aed; border-radius: 10px; }"
+            "QFrame#VerCapsuleUpdate:hover { background-color: #e9d5ff; }"
         )
         self.lbl_ver_num.setText(f"⬆ {latest_tag} dispo !")
         self.lbl_ver_num.setStyleSheet("font-weight: 800; font-size: 12px; color: #6d28d9; border: none; background: transparent;")
@@ -685,6 +686,8 @@ class MainWindow(QMainWindow):
             f"QLabel, QCheckBox, QLineEdit, QPlainTextEdit {{ font-size: {sz}px; color: {fg_txt}; }}"
             f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: {bg_card}; border: 1px solid {bd_col}; border-radius: 12px; }}"
             "QFrame#VerCapsule { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; }"
+            "QFrame#VerCapsuleUpdate { background-color: #f3e8ff; border: 2px solid #7c3aed; border-radius: 10px; }"
+            "QFrame#VerCapsuleUpdate:hover { background-color: #e9d5ff; }"
             "QLineEdit, QPlainTextEdit { background-color: #f8fafc; color: #0f172a; "
             "border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 8px; }"
             "QLineEdit:focus, QPlainTextEdit:focus { background-color: " + bg_card + "; border: 1px solid " + acc + "; }"

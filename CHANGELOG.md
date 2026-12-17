@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.9] - 2026-12-17
+
+### Détection de mise à jour & Style QSS
+- Sélecteur dédié `QFrame#VerCapsuleUpdate` (**mauve royal `#7c3aed`**) non écrasé par le thème global et double vérification GitHub (`releases/latest` + `tags`).
+
 ## [v3.9.8] - 2026-12-17
 
 ### Correctif Détection Mise à Jour
