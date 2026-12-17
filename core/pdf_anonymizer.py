@@ -233,6 +233,34 @@ def _purge_page_images(doc: pymupdf.Document, page: pymupdf.Page) -> int:
     remaining = len(page.get_images(full=True))
     return max(initial_count - remaining, initial_count)
 
+SAFE_GENERIC_SINGLE_WORDS = {
+    "le", "la", "les", "du", "de", "des", "un", "une", "en", "au", "aux",
+    "et", "ou", "il", "elle", "on", "son", "sa", "ses", "mon", "ma", "mes",
+    "par", "car", "fin", "bon", "fort", "haut", "bas", "rue", "voie", "place",
+    "lycee", "college", "ecole", "etablissement", "classe", "trimestre",
+    "moyenne", "eleve", "professeur", "enseignant", "bulletin", "bilan",
+}
+
+def _is_valid_single_term(term: str) -> bool:
+    """Écarte les mots-outils français génériques lorsqu'ils sont isolés."""
+    clean = term.strip()
+    if len(clean) < 2:
+        return False
+    if len(clean.split()) == 1 and normalize_text(clean) in SAFE_GENERIC_SINGLE_WORDS:
+        return False
+    return True
+
+def _rect_matches_whole_word(page: pymupdf.Page, rect: pymupdf.Rect, term: str) -> bool:
+    """Vérifie que le rectangle trouvé correspond à un mot entier (pas un fragment de mot)."""
+    if len(term.split()) > 1:
+        return True
+    expanded = pymupdf.Rect(rect.x0 - 8, rect.y0 - 2, rect.x1 + 8, rect.y1 + 2)
+    snippet = normalize_text(page.get_text("text", clip=expanded))
+    target = normalize_text(term)
+    if not target:
+        return False
+    return re.search(rf"(?<![a-z0-9]){re.escape(target)}(?![a-z0-9])", snippet) is not None
+
 # Méthode _collect_people_terms
 def _collect_people_terms(
     page_students: list[StudentRecord],
@@ -255,7 +283,7 @@ def _collect_people_terms(
         if not settings.keep_teacher_first_name and teacher.first_name:
             terms.update({teacher.first_name, teacher.first_name.upper(), teacher.first_name.title()})
 
-    return sorted((t for t in terms if len(t.strip()) >= 2), key=len, reverse=True)
+    return sorted((t for t in terms if _is_valid_single_term(t)), key=len, reverse=True)
 
 # Méthode _collect_contact_and_school_terms
 def _collect_contact_and_school_terms(raw_text: str, settings: AppSettings) -> list[str]:
@@ -280,13 +308,13 @@ def _collect_contact_and_school_terms(raw_text: str, settings: AppSettings) -> l
             ADDRESS_LINE_REGEX.search(stripped) or POSTAL_REGEX.search(stripped)
         ):
             terms.add(stripped)
-        if settings.redact_school_info:
+        if settings.redact_school_info and len(stripped) <= 95 and not stripped.endswith((".", "!", "?")):
             for kw in settings.school_keywords:
                 if kw.lower() in stripped.lower():
                     terms.add(stripped)
                     break
 
-    return sorted((t for t in terms if len(t.strip()) >= 2), key=len, reverse=True)
+    return sorted((t for t in terms if _is_valid_single_term(t)), key=len, reverse=True)
 
 # Méthode _merged_shapes
 def _merged_shapes(settings: AppSettings) -> list[dict]:
@@ -346,6 +374,8 @@ def _apply_true_redactions(
     for term in terms:
         rects = page.search_for(term)
         for rect in rects:
+            if not _rect_matches_whole_word(page, rect, term):
+                continue
             page.add_redact_annot(
                 rect,
                 text=replacement if len(term) > 10 else "",

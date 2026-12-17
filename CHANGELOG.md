@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.2] - 2026-12-17
+
+### Précision du moteur RGPD
+- **Suppression des faux positifs dans les appréciations** : les mots-clés établissement génériques (comme *« établissement »*) ne déclenchent plus le caviardage d'une phrase d'appréciation, et chaque correspondance est vérifiée sur **mot entier exact** (`\b`) avec exclusion des mots-outils français courts.
+
 ## [v3.9.1] - 2026-12-17
 
 ### Correctif Windows (`.exe`)
