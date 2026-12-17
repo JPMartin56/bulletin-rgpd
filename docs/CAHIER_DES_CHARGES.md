@@ -1,4 +1,4 @@
-# 📋 Cahier des Charges — `bulletin-rgpd` (`v3.9.6`)
+# 📋 Cahier des Charges — `bulletin-rgpd` (`v3.9.9`)
 
 ## 1. Contexte et Objectif
 Les enseignants utilisent de plus en plus d'assistants d'Intelligence Artificielle pour synthétiser les appréciations trimestrielles en vue des conseils de classe. Or, les bulletins scolaires PDF contiennent des données à caractère personnel protégées par le **RGPD** (noms, prénoms, adresses postales, téléphones, courriels, photographies d'identité, coordonnées de l'établissement et noms des professeurs).

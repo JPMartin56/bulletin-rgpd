@@ -1,4 +1,4 @@
-# 👩‍🏫 Guide Pratique Enseignants — `bulletin-rgpd` (`v3.9.6`)
+# 👩‍🏫 Guide Pratique Enseignants — `bulletin-rgpd` (`v3.9.9`)
 
 Ce guide résume en **4 étapes simples** comment anonymiser les bulletins de votre classe avant de les utiliser avec une Intelligence Artificielle (préparation de conseil de classe, synthèse des appréciations) ou de les partager.
 

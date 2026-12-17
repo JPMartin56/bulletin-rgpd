@@ -1,4 +1,4 @@
-# 🏗️ Architecture Technique — `bulletin-rgpd` (`v3.9.6`)
+# 🏗️ Architecture Technique — `bulletin-rgpd` (`v3.9.9`)
 
 ## 1. Vue d'ensemble modulaire
 `bulletin-rgpd` sépare strictement le moteur de traitement PDF (`core/`), la configuration persistante (`config.py`), l'interface graphique PyQt6 (`ui/`) et la suite de tests automatisés (`tests/`).
@@ -10,7 +10,8 @@ bulletin-rgpd/
 ├── core/
 │   ├── pdf_anonymizer.py        # Moteur RGPD PyMuPDF (5 passes, double motif, dédoublonnage, export)
 │   ├── roster.py                # Analyseurs CSV/TXT tolérants (élèves & enseignants, UTF-8 / Latin-1)
-│   └── sys_logger.py            # Journalisation rotative dans ~/.local/state/bulletin-rgpd.log
+│   ├── sys_logger.py            # Journalisation rotative dans ~/.local/state/bulletin-rgpd.log
+│   └── update_checker.py        # Vérification asynchrone des mises à jour GitHub (releases & tags)
 ├── ui/
 │   ├── main_window.py           # Fenêtre principale 4 volets connectés (StepTabBar) & thème dynamique
 │   ├── drop_zone.py             # Zones de dépôt glisser-déposer PDF et CSV/TXT avec état vert ✅
@@ -19,7 +20,8 @@ bulletin-rgpd/
 │   ├── exploitation_panel.py    # Étape 4 : aperçu, copie texte/image/PDF page par page et intégral
 │   ├── settings_dialog.py       # Dialogue Préférences (4 thèmes, 5 accents, police, mots-clés)
 │   ├── dialogs.py               # Boîtes de dialogue À propos (compteur LOC) et Guide rapide HTML
-│   ├── coffee_easter_egg.py     # Clin d'œil collègues (mini-jeu vectoriel de Noël) & signalement bug
+│   ├── coffee_easter_egg.py     # Clin d'œil collègues (sélecteur 3 mini-jeux) & signalement bug
+│   ├── mini_games_extra.py      # Mini-jeux vectoriels Pong Salle des Profs & Casse-Briques RGPD
 │   ├── tooltips.py              # Formateur unifié d'infobulles blanches (compatible KDE/X11)
 │   ├── audit_viewer.py          # Visionneuse de rapport d'audit détaillé
 │   ├── log_dialog.py            # Console de consultation et purge du journal système

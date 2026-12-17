@@ -2,8 +2,9 @@
 
 ## [v3.9.9] - 2026-12-17
 
-### Détection de mise à jour & Style QSS
-- Sélecteur dédié `QFrame#VerCapsuleUpdate` (**mauve royal `#7c3aed`**) non écrasé par le thème global et double vérification GitHub (`releases/latest` + `tags`).
+### Détection de mise à jour & Finitions visuelles
+- **Badge de mise à jour mauve royal (`QFrame#VerCapsuleUpdate`, `#7c3aed`)** : détection automatique au démarrage et au survol de la capsule de version (`releases/latest` + `tags`), cliquable vers les Releases GitHub.
+- **Harmonie du bandeau supérieur** : pilules arrondies symétriques **☕ Faire un don** (3 mini-jeux d'arcade vectoriels) et **🐞 Signaler un bug**.
 
 ## [v3.9.8] - 2026-12-17
 
