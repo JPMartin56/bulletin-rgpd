@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.3] - 2026-12-17
+
+### Précision du moteur RGPD
+- Retrait du mot générique `Établissement` des déclencheurs automatiques et exclusion des libellés administratifs se terminant par `:` (ex. *« Durée de formation requise dans l’établissement de formation : »*).
+
 ## [v3.9.2] - 2026-12-17
 
 ### Précision du moteur RGPD

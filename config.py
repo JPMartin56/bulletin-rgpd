@@ -31,7 +31,7 @@ def get_codebase_stats() -> tuple[int, int]:
                     continue
     return lines, files
 
-APP_VERSION = "v3.9.2"
+APP_VERSION = "v3.9.3"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
@@ -91,7 +91,6 @@ class AppSettings:
             "Lycée",
             "École",
             "Académie",
-            "Établissement",
             "Rue",
             "Avenue",
             "Boulevard",
@@ -132,7 +131,7 @@ class AppSettings:
                 school_lines=list(data.get("school_lines", [])),
                 roster_lines=list(data.get("roster_lines", [])),
                 teachers_lines=list(data.get("teachers_lines", [])),
-                school_keywords=list(data.get("school_keywords", cls().school_keywords)),
+                school_keywords=[k for k in data.get("school_keywords", cls().school_keywords) if k.strip().lower() not in {"établissement", "etablissement"}],
                 redaction_label=str(data.get("redaction_label", "[ANONYMISÉ RGPD]")),
                 zone_redaction_label=str(data.get("zone_redaction_label", "[ZONE MASQUÉE]")),
                 custom_zones=list(data.get("custom_zones", [])),

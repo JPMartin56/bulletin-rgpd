@@ -308,9 +308,11 @@ def _collect_contact_and_school_terms(raw_text: str, settings: AppSettings) -> l
             ADDRESS_LINE_REGEX.search(stripped) or POSTAL_REGEX.search(stripped)
         ):
             terms.add(stripped)
-        if settings.redact_school_info and len(stripped) <= 95 and not stripped.endswith((".", "!", "?")):
+        if settings.redact_school_info and len(stripped) <= 95 and not stripped.endswith((".", "!", "?", ":")):
+            norm_s = normalize_text(stripped)
             for kw in settings.school_keywords:
-                if kw.lower() in stripped.lower():
+                n_kw = normalize_text(kw)
+                if n_kw and n_kw not in SAFE_GENERIC_SINGLE_WORDS and re.search(rf"(?<![a-z0-9]){re.escape(n_kw)}(?![a-z0-9])", norm_s):
                     terms.add(stripped)
                     break
 
