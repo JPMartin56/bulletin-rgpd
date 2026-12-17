@@ -46,6 +46,15 @@ def _notify(cb: ProgressCallback | None, step: int, status: str, pct: int, msg: 
     if cb is not None:
         cb(step, status, pct, msg)
 
+def open_protected_pdf(pdf_path: Path, password: str | None = None) -> pymupdf.Document:
+    """Ouvre un PDF en vérifiant son chiffrement et en authentifiant le mot de passe si requis."""
+    doc = pymupdf.open(str(pdf_path))
+    if doc.needs_pass:
+        if not password or not doc.authenticate(password):
+            doc.close()
+            raise PermissionError("Ce PDF est protégé par un mot de passe d'ouverture valide requis.")
+    return doc
+
 # Méthode process_bulletins_pdf
 def process_bulletins_pdf(
     input_pdf: Path,
@@ -55,11 +64,12 @@ def process_bulletins_pdf(
     teachers: list[StudentRecord] | None = None,
     apply_custom_zones: bool = True,
     progress_cb: ProgressCallback | None = None,
+    pdf_password: str | None = None,
 ) -> AuditReport:
     """Exécute séquentiellement les 5 étapes RGPD avec surbrillance en direct."""
     teacher_list = teachers or []
     report = AuditReport(source_file=input_pdf, output_file=output_pdf)
-    doc = pymupdf.open(str(input_pdf))
+    doc = open_protected_pdf(input_pdf, pdf_password)
     report.total_pages_initial = len(doc)
 
     # ÉTAPE 1 : Détection et suppression des pages strictement en double (SHA-256)

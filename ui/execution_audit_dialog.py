@@ -253,6 +253,7 @@ class ExecutionAuditDialog(QDialog):
         roster: list[StudentRecord],
         settings: AppSettings,
         teachers: list[StudentRecord],
+        pdf_password: str | None = None,
     ) -> AuditReport:
         """Exécute le pipeline directement dans le panneau intégré de l'Étape 3."""
         self.roster_count = len(roster)
@@ -269,6 +270,7 @@ class ExecutionAuditDialog(QDialog):
             teachers=teachers,
             apply_custom_zones=True,
             progress_cb=self._on_progress,
+            pdf_password=pdf_password,
         )
         self.report = report
         self._populate_final_report(report)
@@ -281,6 +283,7 @@ class ExecutionAuditDialog(QDialog):
         roster: list[StudentRecord],
         settings: AppSettings,
         teachers: list[StudentRecord],
+        pdf_password: str | None = None,
     ) -> AuditReport:
         """Exécute les 5 étapes en orange puis affiche le bilan vert et le rapport HTML."""
         self.roster_count = len(roster)
@@ -296,6 +299,7 @@ class ExecutionAuditDialog(QDialog):
             teachers=teachers,
             apply_custom_zones=True,
             progress_cb=self._on_progress,
+            pdf_password=pdf_password,
         )
         self.report = report
         self._populate_final_report(report)

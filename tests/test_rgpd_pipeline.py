@@ -172,3 +172,37 @@ def test_exploitation_page_and_full_export(tmp_path):
     assert len(check_one) == 1
     assert "Bulletin anonymise page 2" in check_one[0].get_text("text")
     check_one.close()
+
+
+def test_protected_pdf_password_handling(tmp_path: Path) -> None:
+    """Vérifie le blocage sans mot de passe et le déverrouillage RGPD avec mot de passe valide."""
+    import pytest
+    import pymupdf
+    from config import AppSettings
+    from core.pdf_anonymizer import process_bulletins_pdf
+    from core.roster import StudentRecord
+
+    raw_pdf = tmp_path / "secret_bulletins.pdf"
+    out_pdf = tmp_path / "secret_bulletins_RGPD.pdf"
+    doc = pymupdf.open()
+    page = doc.new_page()
+    page.insert_text((72, 90), "Bulletin scolaire de DUPONT Camille — Trés bien")
+    doc.save(
+        str(raw_pdf),
+        encryption=pymupdf.PDF_ENCRYPT_AES_256,
+        user_pw="pronote2026",
+        owner_pw="admin2026",
+    )
+    doc.close()
+
+    roster = [StudentRecord(last_name="DUPONT", first_name="Camille")]
+    with pytest.raises(PermissionError):
+        process_bulletins_pdf(raw_pdf, out_pdf, roster, AppSettings())
+
+    report = process_bulletins_pdf(raw_pdf, out_pdf, roster, AppSettings(), pdf_password="pronote2026")
+    assert out_pdf.exists()
+    assert report.total_pages_final == 1
+    clean_doc = pymupdf.open(str(out_pdf))
+    assert not clean_doc.needs_pass
+    assert "DUPONT" not in clean_doc[0].get_text("text")
+    clean_doc.close()
