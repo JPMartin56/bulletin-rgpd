@@ -77,7 +77,7 @@ jobs:
           pyinstaller --noconfirm --clean --onefile --windowed --name "bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows" main.py
 
       - name: Sauvegarde de l'artefact Windows dans l'exécution Actions
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows
           path: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows.exe
@@ -90,11 +90,17 @@ jobs:
 
       - name: Publication de l'exécutable Windows dans la GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          body_path: release_notes.md
-          generate_release_notes: true
-          files: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows.exe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_VER: ${{ steps.meta.outputs.app_version }}
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $asset = "dist/bulletin-rgpd-$($env:APP_VER)-windows.exe"
+          gh release upload $tag $asset --clobber 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create $tag $asset --title $tag --notes-file release_notes.md --generate-notes
+          }
 
   # ----------------------------------------------------------------------------
   # JOB 3 : Compilation du binaire autonome Linux (x86_64)
@@ -135,7 +141,7 @@ jobs:
           chmod +x "dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64"
 
       - name: Sauvegarde de l'artefact Linux dans l'exécution Actions
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
           path: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
@@ -147,8 +153,10 @@ jobs:
 
       - name: Publication du binaire Linux dans la GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          body_path: release_notes.md
-          generate_release_notes: true
-          files: dist/bulletin-rgpd-${{ steps.meta.outputs.app_version }}-linux-x86_64
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          APP_VER: ${{ steps.meta.outputs.app_version }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          asset="dist/bulletin-rgpd-${APP_VER}-linux-x86_64"
+          gh release upload "$tag" "$asset" --clobber 2>/dev/null || gh release create "$tag" "$asset" --title "$tag" --notes-file release_notes.md --generate-notes
