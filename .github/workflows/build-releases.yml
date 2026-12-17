@@ -72,6 +72,11 @@ jobs:
           $ver = python -c "import config; print(config.APP_VERSION)"
           echo "app_version=$ver" >> $env:GITHUB_OUTPUT
 
+      - name: Injection des statistiques de code dans config.py avant compilation
+        shell: pwsh
+        run: |
+          python -c "from pathlib import Path; import re; l, f = sum(len(p.read_text(encoding='utf-8', errors='ignore').splitlines()) for d in ('', 'core', 'ui', 'tests') for p in Path(d or '.').glob('*.py')), sum(1 for d in ('', 'core', 'ui', 'tests') for p in Path(d or '.').glob('*.py')); p = Path('config.py'); t = re.sub(r'CODEBASE_LINES\s*=\s*\d+', f'CODEBASE_LINES = {l}', p.read_text(encoding='utf-8')); t = re.sub(r'CODEBASE_FILES\s*=\s*\d+', f'CODEBASE_FILES = {f}', t); p.write_text(t, encoding='utf-8')"
+
       - name: Génération de l'exécutable Windows autonome (--onefile --windowed)
         run: |
           pyinstaller --noconfirm --clean --onefile --windowed --name "bulletin-rgpd-${{ steps.meta.outputs.app_version }}-windows" main.py

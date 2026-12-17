@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.10.1] - 2026-12-17
+
+### Correctif binaire Windows & Linux (`--onefile`)
+- Embarquement automatique des compteurs `CODEBASE_LINES` et `CODEBASE_FILES` dans `config.py` avant compilation PyInstaller afin d'afficher le volume exact de code dans **À propos** même dans l'exécutable autonome Windows (`.exe`).
+
 ## [v3.9.9] - 2026-12-17
 
 ### Détection de mise à jour & Finitions visuelles

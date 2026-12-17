@@ -16,8 +16,11 @@ ISSUES_URL = "/".join(["https:/", "github.com", "jpmartin56", "bulletin-rgpd", "
 
 RELEASES_URL = "/".join(["https:/", "github.com", "jpmartin56", "bulletin-rgpd", "releases"])
 
+CODEBASE_LINES = 6192
+CODEBASE_FILES = 25
+
 def get_codebase_stats() -> tuple[int, int]:
-    """Calcule le nombre de fichiers .py et de lignes de code du projet."""
+    """Calcule le nombre de fichiers .py et de lignes de code (avec repli pour binaires PyInstaller)."""
     root_dir = Path(__file__).resolve().parent
     files, lines = 0, 0
     for sub in ("", "core", "ui", "tests"):
@@ -29,9 +32,11 @@ def get_codebase_stats() -> tuple[int, int]:
                     files += 1
                 except OSError:
                     continue
+    if lines == 0 or files == 0:
+        return CODEBASE_LINES, CODEBASE_FILES
     return lines, files
 
-APP_VERSION = "v3.10.0"
+APP_VERSION = "v3.10.1"
 APP_RELEASE_DATE = "14 déc. 2026"
 APP_NAME = "bulletin-rgpd"
 APP_TITLE = f"{APP_NAME} ({APP_VERSION}) — Anonymisation PDF RGPD"
