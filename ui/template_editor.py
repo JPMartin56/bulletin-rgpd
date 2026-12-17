@@ -386,6 +386,7 @@ class TemplateEditorDialog(QDialog):
         footer.addWidget(btn_ok)
         root.addLayout(footer)
 
+    # Rendu de la page PDF prétraitée pour le tracé des masques visuels
     def _render_current_page(self) -> None:
         """Rend la page PDF courante en QPixmap haute netteté."""
         total = len(self.doc)

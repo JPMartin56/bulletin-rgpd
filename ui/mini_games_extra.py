@@ -42,8 +42,9 @@ class BaseArcadeCanvas(QWidget):
         try:
             self._score_file.parent.mkdir(parents=True, exist_ok=True)
             self._score_file.write_text(str(self.best_score), encoding="utf-8")
-        except Exception:
-            pass
+        except OSError:
+            # Ignoré si le répertoire de configuration est en lecture seule
+            return
 
     def _tick(self) -> None:
         raise NotImplementedError

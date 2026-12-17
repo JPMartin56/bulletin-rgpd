@@ -38,6 +38,7 @@ class AuditViewerDialog(QDialog):
         self._build_ui()
         self._render_page()
 
+    # Construction de la visionneuse d'audit RGPD (aperçu + texte extrait)
     def _build_ui(self) -> None:
         """Construit la vue côte à côte et la barre de copie page / intégrale."""
         root = QVBoxLayout(self)
@@ -113,6 +114,7 @@ class AuditViewerDialog(QDialog):
         btn_close.clicked.connect(self.accept)
         root.addWidget(btn_close, alignment=Qt.AlignmentFlag.AlignRight)
 
+    # Rendu haute définition de la page anonymisée courante
     def _render_page(self) -> None:
         """Affiche l'image rendue et le texte brut de la page courante."""
         total = len(self.doc)

@@ -81,6 +81,7 @@ class ProgressExecutionDialog(QDialog):
 
         root.addWidget(card)
 
+    # Mise à jour visuelle de l'étape en cours dans la barre de progression
     def _on_progress(self, step: int, status: str, pct: int, detail: str) -> None:
         """Met à jour visuellement l'étape courante et rafraîchit l'interface."""
         self.progress_bar.setValue(pct)

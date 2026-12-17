@@ -43,8 +43,9 @@ class UpdateCheckWorker(QThread):
             html_u = str(data.get("html_url", RELEASES_URL)).strip() or RELEASES_URL
             if tag:
                 candidates.append((tag, html_u))
-        except Exception:
-            pass
+        except OSError:
+            # Réseau indisponible ou délai expiré sur l'API Releases
+            candidates.clear()
         try:
             tags_data = self._fetch_json(tags_url)
             if isinstance(tags_data, list):
@@ -52,8 +53,9 @@ class UpdateCheckWorker(QThread):
                     t_name = str(item.get("name", "")).strip()
                     if t_name:
                         candidates.append((t_name, RELEASES_URL))
-        except Exception:
-            pass
+        except OSError:
+            # Échec silencieux en mode hors-ligne sur l'API Tags
+            return
 
         best_tag, best_url = "", RELEASES_URL
         best_tuple = parse_version_tuple(APP_VERSION)
