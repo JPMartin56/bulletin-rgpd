@@ -1,5 +1,14 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.6] - 2026-12-17
+
+### Nouveautés, Sécurité du parcours & Finitions
+- **Vérification automatique des mises à jour GitHub** au démarrage et au survol de la capsule de version (`VerCapsule`), qui passe au **vert émeraude cliquable** (`⬆ vX.Y.Z dispo !`) dès qu'une nouvelle Release est publiée.
+- **Sélecteur de 3 mini-jeux d'arcade vectoriels** dans *« ☕ Faire un don »* (`ui/mini_games_extra.py` & `ui/coffee_easter_egg.py`) : *🎅 Mission RGPD de Noël*, *🏓 Pong Salle des Profs* et *🧱 Casse-Briques RGPD*, chacun avec son record enregistré.
+- **Verrouillage strict de la navigation (`v3.9.4`)** : impossible de quitter l'Étape 1 sans PDF source valide, ni d'accéder à l'Étape 4 · Exploitation tant que `*_RGPD.pdf` n'existe pas sur le disque (avec dialogue animé à 3 cartes dédié).
+- **Précision chirurgicale du moteur RGPD (`v3.9.2`–`v3.9.3`)** : suppression du mot générique `Établissement` des déclencheurs automatiques, protection des libellés administratifs se terminant par `:` et vérification de mot entier exact (`\b`).
+- **Correctif verrou Windows (`v3.9.1`)** : libération immédiate du descripteur PyMuPDF dans `done()` à la fermeture de l'éditeur d'aperçu (`WinError 32` résolu).
+
 ## [v3.9.5] - 2026-12-17
 
 ### Notification de mise à jour

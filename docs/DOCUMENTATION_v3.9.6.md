@@ -1,4 +1,4 @@
-# 🏗️ Architecture Technique — `bulletin-rgpd` (`v3.9.0`)
+# 🏗️ Architecture Technique — `bulletin-rgpd` (`v3.9.6`)
 
 ## 1. Vue d'ensemble modulaire
 `bulletin-rgpd` sépare strictement le moteur de traitement PDF (`core/`), la configuration persistante (`config.py`), l'interface graphique PyQt6 (`ui/`) et la suite de tests automatisés (`tests/`).

@@ -8,13 +8,14 @@ import pymupdf
 from PyQt6.QtCore import PYQT_VERSION_STR, QPointF, QRectF, Qt, QTimer, QUrl
 from PyQt6.QtGui import QColor, QDesktopServices, QFont, QGuiApplication, QLinearGradient, QPainter, QPen, QPolygonF
 from PyQt6.QtWidgets import (
-    QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
-    QPlainTextEdit, QPushButton, QVBoxLayout, QWidget,
+    QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QMessageBox,
+    QPlainTextEdit, QPushButton, QStackedWidget, QVBoxLayout, QWidget,
 )
 
 from config import APP_NAME, APP_VERSION, ISSUES_URL, get_config_file_path
 from core.sys_logger import read_system_log
 from ui.icon import build_app_icon
+from ui.mini_games_extra import BreakoutRgpdCanvas, PongCoffeeCanvas
 from ui.tooltips import fmt_tip
 
 ITEMS_SPEC = [
@@ -268,55 +269,78 @@ class XmasGameCanvas(QWidget):
         p.end()
 
 class ChristmasCoffeeDialog(QDialog):
-    """Fenêtre clin d'œil aux collègues avec mini-jeu de Noël caché."""
+    """Fenêtre clin d'œil aux collègues avec choix de 3 mini-jeux d'arcade."""
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
-        self.setWindowTitle(f"☕ Offrir un café & Mission Noël — {APP_NAME} ({APP_VERSION})")
+        self.setWindowTitle(f"☕ Offrir un café & Pause Salle des Profs — {APP_NAME} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
-        self.setFixedSize(600, 505)
+        self.setFixedSize(600, 545)
         self.setStyleSheet("QDialog { background-color: #f8fafc; color: #0f172a; }")
 
         root = QVBoxLayout(self)
-        root.setContentsMargins(18, 16, 18, 16)
-        root.setSpacing(12)
+        root.setContentsMargins(18, 14, 18, 14)
+        root.setSpacing(10)
 
         card = QFrame()
         card.setStyleSheet(
             "QFrame { background-color: #fff7ed; border: 1.5px solid #fdba74; border-radius: 12px; }"
         )
         c_lay = QVBoxLayout(card)
-        c_lay.setContentsMargins(14, 12, 14, 12)
+        c_lay.setContentsMargins(14, 10, 14, 10)
         c_lay.setSpacing(4)
         t_lbl = QLabel("☕ 100 % gratuit pour les collègues — aucun virement requis !")
         t_lbl.setStyleSheet("font-size: 15px; font-weight: 800; color: #c2410c; border: none;")
         b_lbl = QLabel(
             "Ce logiciel est offert pour alléger la préparation des conseils de classe.\n"
-            "Seul tarif officiel : un café en salle des profs (ou un carré de chocolat) !\n"
-            "En attendant la pause, battez le record de « Mission RGPD de Noël » ci-dessous :"
+            "Seul tarif officiel : un café en salle des profs (ou un carré de chocolat) !"
         )
         b_lbl.setStyleSheet("font-size: 13px; color: #334155; border: none;")
         c_lay.addWidget(t_lbl)
         c_lay.addWidget(b_lbl)
         root.addWidget(card)
 
+        sel_row = QHBoxLayout()
+        lbl_sel = QLabel("🎮 Choisir un mini-jeu :")
+        lbl_sel.setStyleSheet("font-weight: 800; font-size: 13px; color: #0f172a;")
+        self.combo_game = QComboBox()
+        self.combo_game.addItems([
+            "🎅 Mission RGPD de Noël",
+            "🏓 Pong Salle des Profs",
+            "🧱 Casse-Briques RGPD",
+        ])
+        self.combo_game.setStyleSheet(
+            "QComboBox { background-color: #ffffff; color: #0f172a; border: 1.5px solid #cbd5e1;"
+            "border-radius: 8px; padding: 5px 12px; font-weight: 700; font-size: 13px; }"
+        )
+        self.combo_game.currentIndexChanged.connect(self._switch_game)
+        sel_row.addWidget(lbl_sel)
+        sel_row.addWidget(self.combo_game, stretch=1)
+        root.addLayout(sel_row)
+
         hud = QHBoxLayout()
         self.lbl_hud = QLabel("⏱ 25.0 s   |   🎯 Score : 0   |   🏆 Record : 0")
         self.lbl_hud.setStyleSheet("font-weight: 800; font-size: 13px; color: #0f172a;")
-        lbl_rules = QLabel("☕ +10   🎁 +20   🎄 +30   📄 -15")
-        lbl_rules.setStyleSheet("font-size: 12px; font-weight: 700; color: #475569;")
+        self.lbl_rules = QLabel("☕ +10   🎁 +20   🎄 +30   📄 -15")
+        self.lbl_rules.setStyleSheet("font-size: 12px; font-weight: 700; color: #475569;")
         hud.addWidget(self.lbl_hud)
         hud.addStretch()
-        hud.addWidget(lbl_rules)
+        hud.addWidget(self.lbl_rules)
         root.addLayout(hud)
 
-        self.canvas = XmasGameCanvas(self._update_hud, self)
-        root.addWidget(self.canvas, alignment=Qt.AlignmentFlag.AlignCenter)
+        self.stack = QStackedWidget()
+        self.xmas_canvas = XmasGameCanvas(self._update_hud, self)
+        self.pong_canvas = PongCoffeeCanvas(self._update_hud, self)
+        self.breakout_canvas = BreakoutRgpdCanvas(self._update_hud, self)
+        self.stack.addWidget(self.xmas_canvas)
+        self.stack.addWidget(self.pong_canvas)
+        self.stack.addWidget(self.breakout_canvas)
+        root.addWidget(self.stack, alignment=Qt.AlignmentFlag.AlignCenter)
 
         footer = QHBoxLayout()
         btn_replay = QPushButton("🔄 Rejouer")
         btn_replay.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_replay.clicked.connect(self.canvas.restart)
+        btn_replay.clicked.connect(self._restart_current)
 
         btn_close = QPushButton("😏 On verra si j'ai le temps !")
         btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -329,11 +353,36 @@ class ChristmasCoffeeDialog(QDialog):
         footer.addStretch()
         footer.addWidget(btn_close)
         root.addLayout(footer)
-        self._update_hud(0, self.canvas.best_score, 25.0, True)
+        self._switch_game(0)
 
-    def _update_hud(self, score: int, best: int, t_left: float, _running: bool) -> None:
-        self.lbl_hud.setText(f"⏱ {t_left:04.1f} s   |   🎯 Score : {score}   |   🏆 Record : {best}")
+    def _switch_game(self, idx: int) -> None:
+        self.stack.setCurrentIndex(idx)
+        self.xmas_canvas._timer.start(25) if idx == 0 else self.xmas_canvas._timer.stop()
+        self.pong_canvas.set_active(idx == 1)
+        self.breakout_canvas.set_active(idx == 2)
+        if idx == 0:
+            self.lbl_rules.setText("☕ +10   🎁 +20   🎄 +30   📄 -15")
+            self._update_hud(self.xmas_canvas.score, self.xmas_canvas.best_score, self.xmas_canvas.time_left, True)
+        elif idx == 1:
+            self.lbl_rules.setText("🏓 +10 pts / rebond  •  3 vies")
+            self._update_hud(self.pong_canvas.score, self.pong_canvas.best_score, float(self.pong_canvas.lives), True)
+        else:
+            self.lbl_rules.setText("🧱 +15 pts / brique caviardée")
+            self._update_hud(self.breakout_canvas.score, self.breakout_canvas.best_score, float(len(self.breakout_canvas.bricks)), True)
 
+    def _restart_current(self) -> None:
+        cur = self.stack.currentWidget()
+        if hasattr(cur, "restart"):
+            cur.restart()
+
+    def _update_hud(self, score: int, best: int, metric: float, _running: bool) -> None:
+        idx = self.stack.currentIndex()
+        if idx == 0:
+            self.lbl_hud.setText(f"⏱ {metric:04.1f} s   |   🎯 Score : {score}   |   🏆 Record : {best}")
+        elif idx == 1:
+            self.lbl_hud.setText(f"❤️ Vies : {int(metric)}   |   🎯 Score : {score}   |   🏆 Record : {best}")
+        else:
+            self.lbl_hud.setText(f"🧱 Briques : {int(metric)}   |   🎯 Score : {score}   |   🏆 Record : {best}")
 
 class BugReportDialog(QDialog):
     """Dialogue de signalement de bug avec diagnostic système prêt à copier."""

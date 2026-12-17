@@ -1,3 +1,4 @@
+import time
 import webbrowser
 """Fenêtre principale PyQt6 Pure Daylight compacte de bulletin-rgpd."""
 
@@ -5,7 +6,7 @@ import webbrowser
 from pathlib import Path
 import tempfile
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import (
     QStyleOptionTab,
     QStylePainter,
@@ -142,14 +143,33 @@ class MainWindow(QMainWindow):
         self._start_update_check()
 
     # Méthode _create_section
-    def _start_update_check(self) -> None:
-        """Lance la vérification asynchrone des mises à jour GitHub en arrière-plan."""
+    def eventFilter(self, watched, event) -> bool:  # type: ignore[override]
+        if watched is getattr(self, "ver_card", None) and event.type() == QEvent.Type.Enter:
+            self._start_update_check(from_hover=True)
+        return super().eventFilter(watched, event)
+
+    def _start_update_check(self, from_hover: bool = False) -> None:
+        """Lance la vérification asynchrone des mises à jour GitHub (démarrage ou survol)."""
+        now = time.monotonic()
+        if now - getattr(self, "_last_upd_check", 0.0) < 15.0:
+            return
+        if getattr(self, "_upd_worker", None) is not None and self._upd_worker.isRunning():
+            return
+        self._last_upd_check = now
+        if from_hover and not getattr(self, "_update_found", False):
+            self.ver_card.setToolTip(_fmt_tip(f"🔍 Version {APP_VERSION}", "Vérification des mises à jour sur GitHub en cours..."))
         self._upd_worker = UpdateCheckWorker(self)
         self._upd_worker.update_available.connect(self._on_update_available)
+        self._upd_worker.finished.connect(self._on_update_check_finished)
         self._upd_worker.start()
+
+    def _on_update_check_finished(self) -> None:
+        if not getattr(self, "_update_found", False):
+            self.ver_card.setToolTip(_fmt_tip(f"✅ Version {APP_VERSION}", "Votre application est à jour (aucune version plus récente sur GitHub)."))
 
     def _on_update_available(self, latest_tag: str, release_url: str) -> None:
         """Colore la capsule de version en vert émeraude cliquable lorsqu'une mise à jour existe."""
+        self._update_found = True
         self.ver_card.setCursor(Qt.CursorShape.PointingHandCursor)
         self.ver_card.setStyleSheet(
             "QFrame#VerCapsule { background-color: #dcfce7; border: 2px solid #16a34a; border-radius: 10px; }"
@@ -225,8 +245,11 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(btn_donate)
         top_bar.addWidget(btn_bug)
 
+        self._last_upd_check = 0.0
+        self._update_found = False
         self.ver_card = QFrame()
         self.ver_card.setObjectName("VerCapsule")
+        self.ver_card.installEventFilter(self)
         self.ver_card.setToolTip(_fmt_tip(f"🏷 Version {APP_VERSION}", "Votre application est à jour."))
         ver_layout = QVBoxLayout(self.ver_card)
         ver_layout.setContentsMargins(14, 3, 14, 3)
