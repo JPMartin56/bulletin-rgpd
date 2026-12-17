@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.4] - 2026-12-17
+
+### Sécurité du parcours & Ergonomie
+- **Verrouillage strict des étapes** : impossible de quitter l'Étape 1 sans PDF source valide, et impossible d'accéder à l'Étape 4 · Exploitation tant que le fichier `*_RGPD.pdf` n'existe pas sur le disque (avec dialogue animé à 3 cartes dédié).
+
 ## [v3.9.3] - 2026-12-17
 
 ### Précision du moteur RGPD

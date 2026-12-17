@@ -95,11 +95,13 @@ class FlowSchemaWidget(QWidget):
 class MissingFilesDialog(QDialog):
     """Dialogue explicatif animé lorsque le PDF source ou de sortie est manquant."""
 
-    def __init__(self, missing_src: bool, missing_dst: bool, parent: QWidget | None = None) -> None:
+    def __init__(self, missing_src: bool, missing_dst: bool, parent: QWidget | None = None, need_anonymization: bool = False) -> None:
         super().__init__(parent)
         self.missing_src = missing_src
         self.missing_dst = missing_dst
+        self.need_anonymization = need_anonymization
         self.want_pick_file = False
+        self.want_run_step3 = False
         self.setWindowTitle(f"Configuration des fichiers requise ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.setMinimumWidth(650)
@@ -130,7 +132,10 @@ class MissingFilesDialog(QDialog):
         tips: list[str] = []
         if self.missing_src:
             tips.append("• <b>PDF Source manquant :</b> glissez-déposez votre fichier <code>.pdf</code> dans la carte 1 ou cliquez ci-dessous.")
-        if self.missing_dst:
+        if self.need_anonymization:
+            tips.append("• <b>Fichier RGPD inexistant :</b> le PDF anonymisé attendu à l'Étape 4 n'a pas encore été produit.")
+            tips.append("• <b>Action requise :</b> lancez le traitement RGPD à l'Étape 3 pour générer <code>*_RGPD.pdf</code> et débloquer l'Exploitation.")
+        elif self.missing_dst:
             tips.append("• <b>PDF de Sortie manquant :</b> il est généré automatiquement (<code>*_RGPD.pdf</code>) dès le choix de la source.")
 
         lbl_info = QLabel("<br>".join(tips))
@@ -151,6 +156,16 @@ class MissingFilesDialog(QDialog):
             btn_pick.clicked.connect(self._pick_and_close)
             footer.addWidget(btn_pick)
 
+        if self.need_anonymization:
+            btn_s3 = QPushButton("⚡ Aller à l'Étape 3 · Traitement...")
+            btn_s3.setCursor(Qt.CursorShape.PointingHandCursor)
+            btn_s3.setStyleSheet(
+                "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
+                "border-radius: 8px; padding: 8px 16px; font-weight: 700; }"
+                "QPushButton:hover { background-color: #c2410c; }"
+            )
+            btn_s3.clicked.connect(self._go_step3_and_close)
+            footer.addWidget(btn_s3)
         footer.addStretch()
         btn_close = QPushButton("✓ Compris")
         btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -165,4 +180,9 @@ class MissingFilesDialog(QDialog):
     def _pick_and_close(self) -> None:
         """Indique à la fenêtre principale d'ouvrir immédiatement le sélecteur PDF."""
         self.want_pick_file = True
+        self.accept()
+
+    def _go_step3_and_close(self) -> None:
+        """Indique à la fenêtre principale de basculer vers l'Étape 3."""
+        self.want_run_step3 = True
         self.accept()

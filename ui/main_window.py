@@ -238,7 +238,8 @@ class MainWindow(QMainWindow):
         self.steps_tabs.setTabToolTip(2, fmt_tip("🛡️ Étape 3 · Traitement", "Lancez le caviardage irréversible et vérifiez le rapport d'audit complet."))
         self.steps_tabs.setTabToolTip(1, fmt_tip("⚙️ Étape 2 · Réglages", "Choisissez vos règles RGPD et tracez vos masques visuels sur l'aperçu PDF."))
         self.steps_tabs.setTabToolTip(0, fmt_tip("📂 Étape 1 · Données", "Rassemblez le PDF source, la liste des élèves, des collègues et de l'établissement."))
-        self.steps_tabs.currentChanged.connect(lambda idx: (self._go_to_exploitation_step() if idx == 3 else self._sync_pane_frame_style()))
+        self._guarding_tab = False
+        self.steps_tabs.currentChanged.connect(self._on_step_tab_changed)
         self.steps_tabs.setDocumentMode(False)
         self.steps_tabs.setStyleSheet(
             "QTabWidget::pane { border: 2px solid #cbd5e1; border-radius: 12px; background: #f8fafc; top: -1px; }"
@@ -872,6 +873,40 @@ class MainWindow(QMainWindow):
             _fmt_tip("🎯 PDF source requis", "Chargez d'abord un PDF source à l'Étape 1 · Données<br>avant de définir des zones sur aperçu.")
         )
         self._refresh_workflow_states()
+
+    def _on_step_tab_changed(self, idx: int) -> None:
+        """Verrouille l'accès au-delà de l'Étape 1 sans PDF source, et l'Étape 4 sans *_RGPD.pdf."""
+        if getattr(self, "_guarding_tab", False):
+            return
+        src_str = self.input_edit.text().strip()
+        src_ok = bool(src_str) and Path(src_str).is_file()
+        out_str = self.output_edit.text().strip()
+        dst_exists = bool(out_str) and Path(out_str).is_file()
+
+        if idx > 0 and not src_ok:
+            self._guarding_tab = True
+            self.steps_tabs.setCurrentIndex(0)
+            self._guarding_tab = False
+            self._sync_pane_frame_style()
+            dlg = MissingFilesDialog(missing_src=True, missing_dst=not dst_exists, parent=self)
+            dlg.exec()
+            if dlg.want_pick_file:
+                self._browse_input()
+            return
+
+        if idx == 3:
+            if not dst_exists:
+                self._guarding_tab = True
+                self.steps_tabs.setCurrentIndex(2)
+                self._guarding_tab = False
+                self._sync_pane_frame_style()
+                dlg = MissingFilesDialog(missing_src=False, missing_dst=True, parent=self, need_anonymization=True)
+                dlg.exec()
+                return
+            if self.exploitation_panel.pdf_path != Path(out_str):
+                self.exploitation_panel.load_pdf(Path(out_str))
+
+        self._sync_pane_frame_style()
 
     def _sync_pane_frame_style(self) -> None:
         """Prolonge la couleur du volet actif sur la bordure et la teinte douce du cadre."""
