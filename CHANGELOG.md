@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.1] - 2026-12-17
+
+### Correctif Windows (`.exe`)
+- Libération immédiate du verrou fichier PyMuPDF (`done()` / `close_doc()`) à la validation ou l'annulation de l'éditeur de zones visuelles (`WinError 32` résolu sous Windows).
+
 ## [v3.8.9] - 2026-12-16
 
 ### Qualité & Audit AST

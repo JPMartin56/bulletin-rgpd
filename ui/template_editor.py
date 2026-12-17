@@ -421,7 +421,17 @@ class TemplateEditorDialog(QDialog):
         """Retourne la liste des formes géométriques validées."""
         return self.canvas.shapes
 
+    def close_doc(self) -> None:
+        """Libère immédiatement le descripteur PyMuPDF (indispensable sous Windows)."""
+        doc = getattr(self, "doc", None)
+        if doc is not None and not getattr(doc, "is_closed", False):
+            doc.close()
+        self.doc = None
+
+    def done(self, result: int) -> None:  # type: ignore[override]
+        self.close_doc()
+        super().done(result)
+
     def closeEvent(self, event) -> None:  # type: ignore[override]
-        if getattr(self, 'doc', None) is not None and not getattr(self.doc, 'is_closed', False):
-            self.doc.close()
+        self.close_doc()
         super().closeEvent(event)

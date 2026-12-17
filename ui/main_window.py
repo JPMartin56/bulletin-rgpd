@@ -766,7 +766,7 @@ class MainWindow(QMainWindow):
         roster = parse_roster_text(self.roster_edit.toPlainText())
         teachers = parse_roster_text(self.teachers_edit.toPlainText())
 
-        with tempfile.TemporaryDirectory() as tmp_dir:
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp_dir:
             preview_pdf = Path(tmp_dir) / "pretraitement_apercu.pdf"
             try:
                 process_bulletins_pdf(
