@@ -91,6 +91,8 @@ class ExecutionAuditDialog(QDialog):
             f"QProgressBar::chunk {{ background-color: {chunk_color}; border-radius: 6px; }}"
         )
 
+    # Construction du panneau de suivi des 5 passes RGPD et du bilan d'audit
+    # Affiche la progression en direct puis le rapport de complétude par élève
     def _build_ui(self) -> None:
         """Construit la vue unifiée (Progression + Tuiles + Rapport HTML + Vérification)."""
         root = QVBoxLayout(self)
@@ -228,6 +230,7 @@ class ExecutionAuditDialog(QDialog):
         footer.addWidget(self.btn_close)
         root.addLayout(footer)
 
+    # Mise à jour de l'état visuel de chaque passe du moteur PyMuPDF
     def _on_progress(self, step: int, status: str, pct: int, detail: str) -> None:
         """Met à jour la barre de progression orange et chaque étape en direct."""
         self.progress_bar.setValue(pct)

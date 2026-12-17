@@ -399,21 +399,25 @@ class TemplateEditorDialog(QDialog):
         img = QImage(pix.samples, pix.width, pix.height, pix.stride, QImage.Format.Format_RGB888)
         self.canvas.set_page_pixmap(QPixmap.fromImage(img.copy()))
 
+    # Navigation vers la page précédente du PDF prétraité
     def _prev_page(self) -> None:
         if self.page_index > 0:
             self.page_index -= 1
             self._render_current_page()
 
+    # Navigation vers la page suivante du PDF prétraité
     def _next_page(self) -> None:
         if self.page_index < len(self.doc) - 1:
             self.page_index += 1
             self._render_current_page()
 
+    # Annulation du dernier masque visuel tracé à la souris
     def _undo_last(self) -> None:
         if self.canvas.shapes:
             self.canvas.shapes.pop()
             self.canvas.update()
 
+    # Effacement complet des zones visuelles personnalisées
     def _clear_all(self) -> None:
         self.canvas.shapes.clear()
         self.canvas.update()
