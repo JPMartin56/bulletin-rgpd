@@ -225,8 +225,8 @@ class MainWindow(QMainWindow):
         btn_donate = QPushButton("☕ Faire un don")
         btn_donate.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_donate.setStyleSheet(
-            "QPushButton { background-color: #ef4444; color: #ffffff; border: none;"
-            "border-radius: 15px; padding: 7px 15px; font-weight: 800; font-size: 13px; }"
+            "QPushButton { background-color: #ef4444; color: #ffffff; border: 1px solid #dc2626;"
+            "border-radius: 15px; padding: 7px 15px; font-weight: 700; font-size: 13px; }"
             "QPushButton:hover { background-color: #dc2626; color: #ffffff; }"
         )
         btn_donate.setToolTip(_fmt_tip("☕ Offrir un café aux collègues", "Un petit clin d'œil de Noël caché vous attend à l'intérieur !"))

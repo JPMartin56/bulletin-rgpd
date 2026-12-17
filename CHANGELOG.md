@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.7] - 2026-12-17
+
+### Finition visuelle
+- Harmonisation en pilule arrondie symétrique du bouton **☕ Faire un don** avec **🐞 Signaler un bug** dans le bandeau supérieur.
+
 ## [v3.9.6] - 2026-12-17
 
 ### Nouveautés, Sécurité du parcours & Finitions
