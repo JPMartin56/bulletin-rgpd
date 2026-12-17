@@ -159,10 +159,18 @@ class MainWindow(QMainWindow):
         self._last_upd_check = now
         if from_hover and not getattr(self, "_update_found", False):
             self.ver_card.setToolTip(_fmt_tip(f"🔍 Version {APP_VERSION}", "Vérification des mises à jour sur GitHub en cours..."))
-        self._upd_worker = UpdateCheckWorker(self)
-        self._upd_worker.update_available.connect(self._on_update_available)
-        self._upd_worker.finished.connect(self._on_update_check_finished)
-        self._upd_worker.start()
+        worker = UpdateCheckWorker(self)
+        self._upd_worker = worker
+        self._bg_workers.append(worker)
+        worker.update_available.connect(self._on_update_available)
+        worker.finished.connect(self._on_update_check_finished)
+        worker.finished.connect(lambda w=worker: self._cleanup_worker(w))
+        worker.start()
+
+    def _cleanup_worker(self, worker: UpdateCheckWorker) -> None:
+        if worker in self._bg_workers:
+            self._bg_workers.remove(worker)
+        worker.deleteLater()
 
     def _on_update_check_finished(self) -> None:
         if not getattr(self, "_update_found", False):
@@ -249,6 +257,7 @@ class MainWindow(QMainWindow):
 
         self._last_upd_check = 0.0
         self._update_found = False
+        self._bg_workers: list[UpdateCheckWorker] = []
         self.ver_card = QFrame()
         self.ver_card.setObjectName("VerCapsule")
         self.ver_card.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
