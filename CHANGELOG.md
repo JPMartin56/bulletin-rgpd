@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.8] - 2026-12-17
+
+### Correctif Détection Mise à Jour
+- Construction propre de l'URL API GitHub via `urllib.parse.urlparse(RELEASES_URL)` et passage de la capsule de version au **mauve/violet royal (`⬆ vX.Y.Z dispo !`)** dès détection d'une nouvelle Release au démarrage ou au survol.
+
 ## [v3.9.7] - 2026-12-17
 
 ### Finition visuelle

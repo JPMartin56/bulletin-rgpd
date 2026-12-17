@@ -144,7 +144,8 @@ class MainWindow(QMainWindow):
 
     # Méthode _create_section
     def eventFilter(self, watched, event) -> bool:  # type: ignore[override]
-        if watched is getattr(self, "ver_card", None) and event.type() == QEvent.Type.Enter:
+        ver_widgets = (getattr(self, "ver_card", None), getattr(self, "lbl_ver_num", None), getattr(self, "lbl_ver_date", None))
+        if watched in ver_widgets and event.type() in (QEvent.Type.Enter, QEvent.Type.HoverEnter):
             self._start_update_check(from_hover=True)
         return super().eventFilter(watched, event)
 
@@ -172,13 +173,13 @@ class MainWindow(QMainWindow):
         self._update_found = True
         self.ver_card.setCursor(Qt.CursorShape.PointingHandCursor)
         self.ver_card.setStyleSheet(
-            "QFrame#VerCapsule { background-color: #dcfce7; border: 2px solid #16a34a; border-radius: 10px; }"
-            "QFrame#VerCapsule:hover { background-color: #bbf7d0; }"
+            "QFrame#VerCapsule { background-color: #f3e8ff; border: 2px solid #7c3aed; border-radius: 10px; }"
+            "QFrame#VerCapsule:hover { background-color: #e9d5ff; }"
         )
         self.lbl_ver_num.setText(f"⬆ {latest_tag} dispo !")
-        self.lbl_ver_num.setStyleSheet("font-weight: 800; font-size: 12px; color: #15803d; border: none; background: transparent;")
+        self.lbl_ver_num.setStyleSheet("font-weight: 800; font-size: 12px; color: #6d28d9; border: none; background: transparent;")
         self.lbl_ver_date.setText("Cliquer pour mettre à jour")
-        self.lbl_ver_date.setStyleSheet("font-size: 11px; font-weight: 700; color: #166534; border: none; background: transparent;")
+        self.lbl_ver_date.setStyleSheet("font-size: 11px; font-weight: 700; color: #5b21b6; border: none; background: transparent;")
         self.ver_card.setToolTip(
             _fmt_tip(
                 f"🚀 Nouvelle version {latest_tag} disponible !",
@@ -249,6 +250,7 @@ class MainWindow(QMainWindow):
         self._update_found = False
         self.ver_card = QFrame()
         self.ver_card.setObjectName("VerCapsule")
+        self.ver_card.setAttribute(Qt.WidgetAttribute.WA_Hover, True)
         self.ver_card.installEventFilter(self)
         self.ver_card.setToolTip(_fmt_tip(f"🏷 Version {APP_VERSION}", "Votre application est à jour."))
         ver_layout = QVBoxLayout(self.ver_card)
@@ -260,6 +262,8 @@ class MainWindow(QMainWindow):
         self.lbl_ver_date = QLabel(APP_RELEASE_DATE)
         self.lbl_ver_date.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lbl_ver_date.setStyleSheet("font-size: 11px; color: #64748b; border: none;")
+        self.lbl_ver_num.installEventFilter(self)
+        self.lbl_ver_date.installEventFilter(self)
         ver_layout.addWidget(self.lbl_ver_num)
         ver_layout.addWidget(self.lbl_ver_date)
         top_bar.addWidget(self.ver_card)
