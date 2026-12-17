@@ -1,3 +1,4 @@
+import webbrowser
 """Fenêtre principale PyQt6 Pure Daylight compacte de bulletin-rgpd."""
 
 # Imports standards et PyQt6 pour l'interface principale
@@ -29,6 +30,7 @@ from config import APP_NAME, APP_RELEASE_DATE, APP_TITLE, APP_VERSION, AppSettin
 from core.pdf_anonymizer import AuditReport, process_bulletins_pdf
 from core.roster import load_roster_csv, parse_roster_text
 from core.sys_logger import log_error, read_system_log
+from core.update_checker import UpdateCheckWorker
 from ui.execution_audit_dialog import ExecutionAuditDialog
 from ui.audit_viewer import AuditViewerDialog
 from ui.exploitation_panel import ExploitationPanel
@@ -137,8 +139,34 @@ class MainWindow(QMainWindow):
         self._install_rich_tooltips()
         self._apply_font_size()
         self._refresh_log_badge()
+        self._start_update_check()
 
     # Méthode _create_section
+    def _start_update_check(self) -> None:
+        """Lance la vérification asynchrone des mises à jour GitHub en arrière-plan."""
+        self._upd_worker = UpdateCheckWorker(self)
+        self._upd_worker.update_available.connect(self._on_update_available)
+        self._upd_worker.start()
+
+    def _on_update_available(self, latest_tag: str, release_url: str) -> None:
+        """Colore la capsule de version en vert émeraude cliquable lorsqu'une mise à jour existe."""
+        self.ver_card.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.ver_card.setStyleSheet(
+            "QFrame#VerCapsule { background-color: #dcfce7; border: 2px solid #16a34a; border-radius: 10px; }"
+            "QFrame#VerCapsule:hover { background-color: #bbf7d0; }"
+        )
+        self.lbl_ver_num.setText(f"⬆ {latest_tag} dispo !")
+        self.lbl_ver_num.setStyleSheet("font-weight: 800; font-size: 12px; color: #15803d; border: none; background: transparent;")
+        self.lbl_ver_date.setText("Cliquer pour mettre à jour")
+        self.lbl_ver_date.setStyleSheet("font-size: 11px; font-weight: 700; color: #166534; border: none; background: transparent;")
+        self.ver_card.setToolTip(
+            _fmt_tip(
+                f"🚀 Nouvelle version {latest_tag} disponible !",
+                f"Vous utilisez actuellement <b>{APP_VERSION}</b>.<br>Cliquez sur cette capsule pour télécharger la mise à jour.",
+            )
+        )
+        self.ver_card.mousePressEvent = lambda _ev, u=release_url: webbrowser.open(u)  # type: ignore[method-assign]
+
     def _create_section(self, title: str) -> tuple[QFrame, QVBoxLayout]:
         """Crée une carte blanche Pure Daylight avec titre accentué."""
         frame = QFrame()
@@ -197,20 +225,21 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(btn_donate)
         top_bar.addWidget(btn_bug)
 
-        ver_card = QFrame()
-        ver_card.setObjectName("VerCapsule")
-        ver_layout = QVBoxLayout(ver_card)
+        self.ver_card = QFrame()
+        self.ver_card.setObjectName("VerCapsule")
+        self.ver_card.setToolTip(_fmt_tip(f"🏷 Version {APP_VERSION}", "Votre application est à jour."))
+        ver_layout = QVBoxLayout(self.ver_card)
         ver_layout.setContentsMargins(14, 3, 14, 3)
         ver_layout.setSpacing(0)
-        lbl_v = QLabel(APP_VERSION)
-        lbl_v.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl_v.setStyleSheet("font-weight: 800; font-size: 12px; color: #0f172a; border: none;")
-        lbl_d = QLabel(APP_RELEASE_DATE)
-        lbl_d.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        lbl_d.setStyleSheet("font-size: 11px; color: #64748b; border: none;")
-        ver_layout.addWidget(lbl_v)
-        ver_layout.addWidget(lbl_d)
-        top_bar.addWidget(ver_card)
+        self.lbl_ver_num = QLabel(APP_VERSION)
+        self.lbl_ver_num.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_ver_num.setStyleSheet("font-weight: 800; font-size: 12px; color: #0f172a; border: none;")
+        self.lbl_ver_date = QLabel(APP_RELEASE_DATE)
+        self.lbl_ver_date.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.lbl_ver_date.setStyleSheet("font-size: 11px; color: #64748b; border: none;")
+        ver_layout.addWidget(self.lbl_ver_num)
+        ver_layout.addWidget(self.lbl_ver_date)
+        top_bar.addWidget(self.ver_card)
 
         btn_cfg = QPushButton("⚙️")
         btn_cfg.setObjectName("IconBtn")

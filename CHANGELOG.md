@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [v3.9.5] - 2026-12-17
+
+### Notification de mise à jour
+- **Détection automatique des nouvelles Releases GitHub** en arrière-plan (`core/update_checker.py`) : dès qu'une version plus récente est publiée, la capsule de version dans le bandeau supérieur passe automatiquement au **vert émeraude cliquable** (`⬆ vX.Y.Z dispo !`).
+
 ## [v3.9.4] - 2026-12-17
 
 ### Sécurité du parcours & Ergonomie
