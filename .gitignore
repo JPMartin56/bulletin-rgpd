@@ -10,3 +10,5 @@ dist/
 *.log
 PENDING_RELEASE.md
 config_user.json
+.venv_build/
+.pytest_cache/

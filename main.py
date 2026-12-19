@@ -11,9 +11,9 @@ from ui.main_window import MainWindow
 
 
 def main() -> int:
+    """Initialise l'application Qt et affiche la fenêtre principale."""
     # Activation du journal système et faulthandler avant Qt
     init_system_logger()
-    """Initialise l'application Qt et affiche la fenêtre principale."""
     # Création de l'instance principale QApplication avec les arguments système
     app = QApplication(sys.argv)
     app.setWindowIcon(build_app_icon())

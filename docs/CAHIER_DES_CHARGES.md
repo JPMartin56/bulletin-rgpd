@@ -1,4 +1,4 @@
-# 📋 Cahier des Charges — `bulletin-rgpd` (`v3.9.9`)
+# 📋 Cahier des Charges — `bulletin-rgpd` (`v3.10.1`)
 
 ## 1. Contexte et Objectif
 Les enseignants utilisent de plus en plus d'assistants d'Intelligence Artificielle pour synthétiser les appréciations trimestrielles en vue des conseils de classe. Or, les bulletins scolaires PDF contiennent des données à caractère personnel protégées par le **RGPD** (noms, prénoms, adresses postales, téléphones, courriels, photographies d'identité, coordonnées de l'établissement et noms des professeurs).
@@ -34,5 +34,5 @@ L'interface principale organise le travail en 4 étapes séquentielles avec indi
 
 ## 3. Exigences Non-Fonctionnelles & Sécurité RGPD
 - **Destruction physique irréversible** : utilisation exclusive de `page.add_redact_annot(...)` suivie de `page.apply_redactions(...)` sous PyMuPDF afin de supprimer définitivement les glyphes et bitmaps sous-jacents.
-- **Zéro télémétrie / Zéro réseau** : aucun envoi de fichier ni de statistique vers Internet.
+- **Aucune donnée de bulletin ne quitte le poste** : ni fichier, ni statistique, ni télémétrie. Seule la vérification de mise à jour interroge l'API publique GitHub (aucune donnée utilisateur transmise).
 - **Maintenabilité** : découpage strict entre moteur métier (`core/`), interface graphique (`ui/`) et tests automatisés (`tests/` via `pytest`).

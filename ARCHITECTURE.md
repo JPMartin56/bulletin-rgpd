@@ -1,4 +1,4 @@
-# 🏗️ Architecture Technique — `bulletin-rgpd` (`v3.9.9`)
+# 🏗️ Architecture Technique — `bulletin-rgpd` (`v3.10.1`)
 
 ## 1. Vue d'ensemble modulaire
 `bulletin-rgpd` sépare strictement le moteur de traitement PDF (`core/`), la configuration persistante (`config.py`), l'interface graphique PyQt6 (`ui/`) et la suite de tests automatisés (`tests/`).
@@ -34,19 +34,19 @@ bulletin-rgpd/
 ---
 
 ## 2. Pipeline d'anonymisation (`core/pdf_anonymizer.py`)
-Lors de l'exécution à l'Étape 3, chaque document PDF traverse 5 passes séquentielles :
-1. **Dédoublonnage des pages** : calcul de l'empreinte `SHA-256` du texte normalisé de chaque page pour écarter les doublons stricts, complété par le filtrage par identité d'élève (`deduplicate_by_student`).
-2. **Purge des images** (`remove_all_images`) : suppression physique de tous les objets images intégrés (`page.delete_image(xref)`).
-3. **Application des masques visuels** : application des zones normalisées tracées à l'Étape 2 sur chaque page avec le motif dédié `zone_redaction_label` (`[ZONE MASQUÉE]`).
-4. **Caviardage textuel RGPD** : détection et masquage via `page.add_redact_annot` + `page.apply_redactions` avec `redaction_label` (`[ANONYMISÉ RGPD]`) :
-   - Noms et prénoms (optionnels) des élèves et des enseignants,
-   - Lignes exactes et mots-clés de l'établissement (`school_lines`, `school_keywords`),
-   - Coordonnées personnelles (téléphones, courriels, adresses postales).
-5. **Contrôle de complétude & Export** : génération de l'`AuditReport` (effectif attendu, élèves trouvés, élèves manquants, doublons retirés) et écriture du PDF nettoyé (`garbage=4, deflate=True`).
+Lors de l'exécution à l'Étape 3, le document traverse 5 passes séquentielles (ordre réel du code) :
+1. **Dédoublonnage des pages identiques** : empreinte `SHA-256` du texte normalisé de chaque page.
+2. **Dédoublonnage par élève** (`deduplicate_by_student`) : conservation du premier bulletin de chaque élève identifié.
+3. **Caviardage des noms** des élèves et des collègues (`add_redact_annot` + `apply_redactions`, motif `[ANONYMISÉ RGPD]`).
+4. **Purge des images** (photos, logos) si `remove_all_images`.
+5. **Caviardage des coordonnées et de l'établissement** (téléphones, courriels, adresses, mots-clés), puis des zones dessinées à l'Étape 2 (motif `[ZONE MASQUÉE]`).
+
+Avant l'écriture, le document est purgé de ses métadonnées (Info, XMP), signets, pièces jointes, annotations et liens.
+Après l'écriture, **un contrôle final** (`verify_output_pdf`) relit le PDF produit et signale tout reste de nom de famille, téléphone ou courriel ; les résultats figurent dans `AuditReport.residual_findings`. Les pages « image seule » (scans sans couche texte) sont signalées dans `AuditReport.image_only_pages`.
 
 ---
 
-## 3. Chaîne d'intégration continue & Releases (`.github/workflows/release.yml`)
+## 3. Chaîne d'intégration continue & Releases (`.github/workflows/build-releases.yml`)
 Chaque poussée d'un tag `v*` déclenche automatiquement sur GitHub Actions :
 - L'exécution complète de la suite `pytest -v`,
 - La compilation d'un binaire autonome **Linux (`x86_64`)** sous Ubuntu,
