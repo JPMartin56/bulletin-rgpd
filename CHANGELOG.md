@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+### Détection générique (option, désactivée par défaut)
+- Nouvelle case **« Détection générique »** (Étape 2) : masque aussi les noms hors listes (`M./Mme X`, `NOM Prénom`, `Prénom NOM`), les numéros **INE**, les **dates de naissance** et les variantes d'écriture des noms des listes (tirets, accents).
+- Chaque élément masqué est détaillé dans le bilan d'audit (page, catégorie, texte) pour repérer les faux positifs ; le contrôle final relit aussi ces motifs.
+- Module `core/generic_detector.py` et tests dédiés.
+
 ### Fiabilité RGPD & nettoyage
 - **Contrôle final** (`verify_output_pdf`) : le PDF produit est relu ; tout reste de nom de famille, téléphone, e-mail, métadonnée ou pièce jointe est signalé dans le bilan d'audit (sans jamais afficher la donnée).
 - **Purge des extras PDF** : métadonnées Info/XMP, signets, pièces jointes, annotations et liens.

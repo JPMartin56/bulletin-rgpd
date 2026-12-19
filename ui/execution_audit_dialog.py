@@ -369,6 +369,21 @@ class ExecutionAuditDialog(QDialog):
                 f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{dup_lis}</ul></div>"
             )
 
+        # Détail de la détection générique (option) : permet de repérer les faux positifs
+        if report.generic_detections:
+            shown = report.generic_detections[:40]
+            gen_items = [html.escape(g) for g in shown]
+            if len(report.generic_detections) > 40:
+                gen_items.append(f"… et {len(report.generic_detections) - 40} autre(s)")
+            gen_lis = "".join(f"<li>{g}</li>" for g in gen_items)
+            blocks.append(
+                "<div style='background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                f"<b style='color:#c2410c;'>🧪 Détection générique : {len(report.generic_detections)} élément(s) masqué(s) hors listes</b>"
+                "<br><i>Vérifiez qu'aucun mot légitime n'a été masqué. Ce détail contient des données personnelles : "
+                "ne le copiez pas dans une IA.</i>"
+                f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{gen_lis}</ul></div>"
+            )
+
         # Contrôle final du PDF produit (relecture automatique)
         if report.residual_findings or report.image_only_pages:
             items = [html.escape(f) for f in report.residual_findings[:20]]

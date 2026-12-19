@@ -9,6 +9,7 @@ bulletin-rgpd/
 ├── config.py                    # Constantes (APP_VERSION, ISSUES_URL, RELEASES_URL) & AppSettings JSON
 ├── core/
 │   ├── pdf_anonymizer.py        # Moteur RGPD PyMuPDF (5 passes, double motif, dédoublonnage, export)
+│   ├── generic_detector.py      # Détection heuristique optionnelle (civilités, NOM Prénom, INE, naissance)
 │   ├── roster.py                # Analyseurs CSV/TXT tolérants (élèves & enseignants, UTF-8 / Latin-1)
 │   ├── sys_logger.py            # Journalisation rotative dans ~/.local/state/bulletin-rgpd.log
 │   └── update_checker.py        # Vérification asynchrone des mises à jour GitHub (releases & tags)
@@ -39,7 +40,7 @@ Lors de l'exécution à l'Étape 3, le document traverse 5 passes séquentielles
 2. **Dédoublonnage par élève** (`deduplicate_by_student`) : conservation du premier bulletin de chaque élève identifié.
 3. **Caviardage des noms** des élèves et des collègues (`add_redact_annot` + `apply_redactions`, motif `[ANONYMISÉ RGPD]`).
 4. **Purge des images** (photos, logos) si `remove_all_images`.
-5. **Caviardage des coordonnées et de l'établissement** (téléphones, courriels, adresses, mots-clés), puis des zones dessinées à l'Étape 2 (motif `[ZONE MASQUÉE]`).
+5. **Caviardage des coordonnées et de l'établissement** (téléphones, courriels, adresses, mots-clés), puis des zones dessinées à l'Étape 2 (motif `[ZONE MASQUÉE]`). Si `detect_generic_names` est activé, la détection générique (`core/generic_detector.py`) ajoute noms hors listes, INE, dates de naissance et variantes de noms ; chaque élément est listé dans `AuditReport.generic_detections`.
 
 Avant l'écriture, le document est purgé de ses métadonnées (Info, XMP), signets, pièces jointes, annotations et liens.
 Après l'écriture, **un contrôle final** (`verify_output_pdf`) relit le PDF produit et signale tout reste de nom de famille, téléphone ou courriel ; les résultats figurent dans `AuditReport.residual_findings`. Les pages « image seule » (scans sans couche texte) sont signalées dans `AuditReport.image_only_pages`.

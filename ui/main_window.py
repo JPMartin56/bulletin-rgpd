@@ -484,6 +484,15 @@ class MainWindow(QMainWindow):
         self.chk_remove_images = QCheckBox("Supprimer images (photo, logo)")
         self.chk_contacts = QCheckBox("Caviarder tél., emails && étab.")
         self.chk_student_addr = QCheckBox("Caviarder adresse des élèves")
+        self.chk_generic = QCheckBox("Détection générique (noms, INE, naissance) · expérimental")
+        self.chk_generic.setToolTip(
+            _fmt_tip(
+                "🧪 Détection générique (expérimental)",
+                "Masque aussi les noms absents de vos listes (<code>M. Dupont</code>, <code>NOM Prénom</code>), "
+                "les numéros INE, les dates de naissance et les variantes d'écriture (tirets, accents).<br>"
+                "Peut masquer à tort certains mots : le bilan détaille chaque élément masqué.",
+            )
+        )
 
         grid_opts.addWidget(self.chk_deduplicate, 0, 0)
         grid_opts.addWidget(self.chk_dedup_student, 0, 1)
@@ -492,6 +501,7 @@ class MainWindow(QMainWindow):
         grid_opts.addWidget(self.chk_remove_images, 2, 0)
         grid_opts.addWidget(self.chk_contacts, 2, 1)
         grid_opts.addWidget(self.chk_student_addr, 3, 0)
+        grid_opts.addWidget(self.chk_generic, 3, 1)
         opt_layout.addLayout(grid_opts)
 
         label_row = QHBoxLayout()
@@ -731,6 +741,7 @@ class MainWindow(QMainWindow):
         self.chk_remove_images.setChecked(self.settings.remove_all_images)
         self.chk_contacts.setChecked(self.settings.redact_contacts)
         self.chk_student_addr.setChecked(self.settings.redact_student_address)
+        self.chk_generic.setChecked(self.settings.detect_generic_names)
         self.school_lines_edit.setPlainText("\n".join(self.settings.school_lines))
         self.roster_edit.setPlainText("\n".join(getattr(self.settings, "roster_lines", [])))
         self.teachers_edit.setPlainText("\n".join(self.settings.teachers_lines))
@@ -749,6 +760,7 @@ class MainWindow(QMainWindow):
         self.settings.remove_all_images = self.chk_remove_images.isChecked()
         self.settings.redact_contacts = self.chk_contacts.isChecked()
         self.settings.redact_student_address = self.chk_student_addr.isChecked()
+        self.settings.detect_generic_names = self.chk_generic.isChecked()
         self.settings.school_lines = [
             line.strip() for line in self.school_lines_edit.toPlainText().splitlines() if line.strip()
         ]

@@ -10,6 +10,7 @@ import re
 import pymupdf
 
 from config import AppSettings
+from core.generic_detector import detect_generic_personal_data
 from core.roster import StudentRecord, normalize_text
 
 # Expressions régulières pour adresses, téléphones et adresses email
@@ -39,6 +40,8 @@ class AuditReport:
     matched_students: list[str] = field(default_factory=list)
     missing_students: list[str] = field(default_factory=list)
     unmatched_pages: list[int] = field(default_factory=list)
+    # Éléments masqués par la détection générique (option) : « Page N · catégorie : texte »
+    generic_detections: list[str] = field(default_factory=list)
     # Pages sans couche texte mais avec images (scans) : le caviardage textuel est impuissant
     image_only_pages: list[int] = field(default_factory=list)
     # Constats du contrôle final sur le PDF produit (vide = rien de suspect détecté)
@@ -176,6 +179,15 @@ def process_bulletins_pdf(
         page = doc[idx]
         raw_text = page.get_text("text")
         extra_terms = _collect_contact_and_school_terms(raw_text, settings)
+        if settings.detect_generic_names:
+            generic = detect_generic_personal_data(raw_text, roster, teacher_list, settings)
+            for det in generic:
+                report.generic_detections.append(f"Page {idx + 1} · {det.category} : {det.text}")
+            extra_terms = sorted(
+                set(extra_terms) | {d.text for d in generic if _is_valid_single_term(d.text)},
+                key=len,
+                reverse=True,
+            )
         report.redactions_applied_count += _apply_true_redactions(
             page=page,
             terms=extra_terms,
@@ -477,6 +489,9 @@ def verify_output_pdf(
                     rf"(?<![a-z0-9]){re.escape(last)}(?![a-z0-9])", norm
                 ):
                     findings.append(f"Page {idx + 1} : nom de famille d'un {kind} encore lisible")
+            if settings.detect_generic_names:
+                for det in detect_generic_personal_data(raw, roster, teachers, settings):
+                    findings.append(f"Page {idx + 1} : {det.category} encore lisible")
             if settings.redact_contacts:
                 if PHONE_REGEX.search(raw):
                     findings.append(f"Page {idx + 1} : numéro de téléphone encore lisible")

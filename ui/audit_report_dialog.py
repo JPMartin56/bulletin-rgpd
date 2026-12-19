@@ -212,6 +212,11 @@ class AuditReportDialog(QDialog):
         else:
             lines.append("ℹ️ Aucune liste d'élèves fournie (contrôle des manquants ignoré).")
         lines.append("")
+        if self.report.generic_detections:
+            lines.append(f"🧪 DÉTECTION GÉNÉRIQUE : {len(self.report.generic_detections)} élément(s) masqué(s) hors listes (à vérifier, données personnelles : ne pas coller dans une IA)")
+            for item in self.report.generic_detections:
+                lines.append(f"   - {item}")
+            lines.append("")
         if self.report.residual_findings or self.report.image_only_pages:
             lines.append("🔎 CONTRÔLE FINAL : points à vérifier avant tout partage")
             for finding in self.report.residual_findings:
