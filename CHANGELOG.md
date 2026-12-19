@@ -1,6 +1,6 @@
 # Journal des modifications (CHANGELOG)
 
-## [Non publié]
+## [v3.11.0] - 2026-12-19
 
 ### Détection générique (option, désactivée par défaut)
 - Nouvelle case **« Détection générique »** (Étape 2) : masque aussi les noms hors listes (`M./Mme X`, `NOM Prénom`, `Prénom NOM`), les numéros **INE**, les **dates de naissance** et les variantes d'écriture des noms des listes (tirets, accents).
