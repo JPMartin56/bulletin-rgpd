@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Outil de capture
+- `tools/capture.py` : captures hors écran des Étapes 1 à 4 avec un PDF entièrement fictif et un HOME isolé (aucune donnée réelle, vos réglages ne sont pas touchés).
+
 ### Noms des listes toujours masqués
 - Un nom présent dans vos listes (élèves, collègues) est désormais **toujours** caviardé, même s'il ressemble à un mot courant (« Fort », « Lemaître », « Enseignant »). La liste de mots courants ne s'applique plus qu'aux détections automatiques. Le contrôle final applique la même règle. Contrepartie : un tel nom est aussi masqué quand il apparaît comme simple mot dans le texte.
 
