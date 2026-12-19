@@ -130,7 +130,7 @@ class MainWindow(QMainWindow):
         self.setWindowIcon(build_app_icon())
         self.resize(1120, 740)
         self._build_ui()
-        for _chk in (self.chk_deduplicate, self.chk_dedup_student, self.chk_keep_first, self.chk_keep_prof_first, self.chk_remove_images, self.chk_contacts, self.chk_student_addr):
+        for _chk in (self.chk_deduplicate, self.chk_dedup_student, self.chk_keep_first, self.chk_keep_prof_first, self.chk_remove_images, self.chk_contacts, self.chk_student_addr, self.chk_generic):
             _chk.toggled.connect(self._refresh_workflow_states)
         for _ed in (self.roster_edit, self.teachers_edit, self.school_lines_edit):
             _ed.textChanged.connect(self._refresh_workflow_states)
@@ -1061,6 +1061,8 @@ class MainWindow(QMainWindow):
             if self.chk_remove_images.isChecked(): active_rules.append("Images purgées")
             if self.chk_contacts.isChecked(): active_rules.append("Contacts & étab.")
             if self.chk_student_addr.isChecked(): active_rules.append("Adresses élèves")
+            if self.chk_generic.isChecked():
+                active_rules.append("Détection générique (expérimental)")
             active_rules.append("Prénoms élèves gardés" if self.chk_keep_first.isChecked() else "Prénoms élèves masqués")
             active_rules.append("Prénoms collègues gardés" if self.chk_keep_prof_first.isChecked() else "Prénoms collègues masqués")
             m_txt = self.redaction_label_edit.text().strip() or "[ANONYMISÉ RGPD]"
