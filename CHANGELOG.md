@@ -1,6 +1,6 @@
 # Journal des modifications (CHANGELOG)
 
-## [Non publié]
+## [v3.12.1] - 2026-12-19
 
 ### Bilan d'audit plus lisible
 - Le verdict **Contrôle final** s'affiche en tête du bilan (visible sans défilement).
