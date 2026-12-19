@@ -9,6 +9,7 @@ bulletin-rgpd/
 ├── config.py                    # Constantes (APP_VERSION, ISSUES_URL, RELEASES_URL) & AppSettings JSON
 ├── core/
 │   ├── pdf_anonymizer.py        # Moteur RGPD PyMuPDF (5 passes, double motif, dédoublonnage, export)
+│   ├── cli.py                   # Mode ligne de commande (sans PyQt6) : python main.py --pdf ...
 │   ├── generic_detector.py      # Détection heuristique optionnelle (civilités, NOM Prénom, INE, naissance)
 │   ├── roster.py                # Analyseurs CSV/TXT tolérants (élèves & enseignants, UTF-8 / Latin-1)
 │   ├── sys_logger.py            # Journalisation rotative dans ~/.local/state/bulletin-rgpd.log

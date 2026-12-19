@@ -5,6 +5,9 @@
 ### Mises à jour désactivables
 - Nouvelle case **« Vérifier les nouvelles versions sur GitHub au démarrage »** (Paramètres › Apparence, activée par défaut). Décochée, l'application n'effectue plus aucune connexion réseau.
 
+### Mode ligne de commande
+- `python main.py --pdf bulletins.pdf --eleves eleves.csv ...` : anonymisation sans interface (module `core/cli.py`, sans PyQt6), bilan `--audit-json` anonyme, codes de retour 0/1/2.
+
 ## [v3.11.0] - 2026-12-19
 
 ### Détection générique (option, désactivée par défaut)

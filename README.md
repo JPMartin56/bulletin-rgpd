@@ -36,6 +36,12 @@ pip install -r requirements.txt   # (développement : requirements-dev.txt)
 python main.py
 ```
 
+### En ligne de commande (sans interface)
+```bash
+python main.py --pdf bulletins.pdf --eleves eleves.csv --collegues profs.csv --masquer-prenoms --generique --audit-json audit.json
+```
+Produit `bulletins_RGPD.pdf`. Le bilan JSON ne contient aucun nom. Codes de retour : `0` terminé sans réserve, `1` erreur, `2` terminé mais points à vérifier. Toutes les options : `python main.py --help`.
+
 ---
 
 ## 📂 Architecture & Documentation complète
