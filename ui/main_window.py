@@ -856,6 +856,10 @@ class MainWindow(QMainWindow):
         roster = parse_roster_text(self.roster_edit.toPlainText())
         teachers = parse_roster_text(self.teachers_edit.toPlainText())
 
+        ok, pdf_password = self._resolve_pdf_password(Path(in_str))
+        if not ok:
+            return
+
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp_dir:
             preview_pdf = Path(tmp_dir) / "pretraitement_apercu.pdf"
             try:
@@ -866,6 +870,7 @@ class MainWindow(QMainWindow):
                     settings=self.settings,
                     teachers=teachers,
                     apply_custom_zones=False,
+                    pdf_password=pdf_password,
                 )
             except Exception as exc:
                 log_error("Échec du prétraitement avant aperçu", str(exc))
@@ -907,6 +912,10 @@ class MainWindow(QMainWindow):
         roster = parse_roster_text(self.roster_edit.toPlainText())
         teachers = parse_roster_text(self.teachers_edit.toPlainText())
 
+        ok, pdf_password = self._resolve_pdf_password(input_pdf)
+        if not ok:
+            return
+
         try:
             report = self.exec_panel.execute_inline(
                 input_pdf=input_pdf,
@@ -914,6 +923,7 @@ class MainWindow(QMainWindow):
                 roster=roster,
                 settings=self.settings,
                 teachers=teachers,
+                pdf_password=pdf_password,
             )
             self._last_report = report
             self._last_roster_count = len(roster)
@@ -924,6 +934,40 @@ class MainWindow(QMainWindow):
             log_error("Échec du traitement PDF", str(exc))
             self._refresh_log_badge()
             QMessageBox.critical(self, "Erreur de traitement", str(exc))
+
+    def _resolve_pdf_password(self, pdf: Path) -> tuple[bool, str | None]:
+        """Demande le mot de passe d'ouverture si le PDF en exige un (3 essais, jamais enregistré).
+
+        Retourne (continuer, mot_de_passe). Le mot de passe reste en mémoire pour ce seul fichier.
+        """
+        import pymupdf
+        from PyQt6.QtWidgets import QInputDialog
+
+        try:
+            doc = pymupdf.open(str(pdf))
+        except Exception:
+            return True, None  # le moteur signalera l'erreur de lecture
+        try:
+            if not doc.needs_pass:
+                return True, None
+            cached = getattr(self, "_pdf_password_cache", None)
+            if cached and cached[0] == str(pdf) and doc.authenticate(cached[1]):
+                return True, cached[1]
+            for _ in range(3):
+                pwd, accepted = QInputDialog.getText(
+                    self, "PDF protégé",
+                    f"Ce PDF est protégé ({display_name(pdf.name)}).\nMot de passe d'ouverture :",
+                    QLineEdit.EchoMode.Password,
+                )
+                if not accepted:
+                    return False, None
+                if doc.authenticate(pwd):
+                    self._pdf_password_cache = (str(pdf), pwd)
+                    return True, pwd
+                QMessageBox.warning(self, "Mot de passe incorrect", "Ce mot de passe n'ouvre pas le PDF. Réessayez.")
+            return False, None
+        finally:
+            doc.close()
 
     # Méthode _reopen_last_report
     def _go_to_exploitation_step(self) -> None:

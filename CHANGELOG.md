@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [Non publié]
+
+### PDF protégé : mot de passe demandé dans l'interface
+- Un PDF protégé par mot de passe d'ouverture (export Pronote « Protégé ») ouvre désormais une boîte de saisie (3 essais, masquée, jamais enregistrée) avant le prétraitement et le traitement. Auparavant, seule la ligne de commande acceptait le mot de passe.
+
 ## [v3.12.1] - 2026-12-19
 
 ### Bilan d'audit plus lisible
