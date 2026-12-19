@@ -34,5 +34,5 @@ L'interface principale organise le travail en 4 étapes séquentielles avec indi
 
 ## 3. Exigences Non-Fonctionnelles & Sécurité RGPD
 - **Destruction physique irréversible** : utilisation exclusive de `page.add_redact_annot(...)` suivie de `page.apply_redactions(...)` sous PyMuPDF afin de supprimer définitivement les glyphes et bitmaps sous-jacents.
-- **Aucune donnée de bulletin ne quitte le poste** : ni fichier, ni statistique, ni télémétrie. Seule la vérification de mise à jour interroge l'API publique GitHub (aucune donnée utilisateur transmise).
+- **Aucune donnée de bulletin ne quitte le poste** : ni fichier, ni statistique, ni télémétrie. Seule la vérification de mise à jour interroge l'API publique GitHub (aucune donnée utilisateur transmise). Cette vérification est désactivable (Paramètres › Apparence, option `check_updates`).
 - **Maintenabilité** : découpage strict entre moteur métier (`core/`), interface graphique (`ui/`) et tests automatisés (`tests/` via `pytest`).

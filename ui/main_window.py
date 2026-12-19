@@ -151,6 +151,9 @@ class MainWindow(QMainWindow):
 
     def _start_update_check(self, from_hover: bool = False) -> None:
         """Lance la vérification asynchrone des mises à jour GitHub (démarrage ou survol)."""
+        if not self.settings.check_updates:
+            self.ver_card.setToolTip(_fmt_tip(f"Version {APP_VERSION}", "Vérification des mises à jour désactivée (Paramètres › Apparence). Aucune connexion réseau."))
+            return
         now = time.monotonic()
         if now - getattr(self, "_last_upd_check", 0.0) < 15.0:
             return

@@ -2,7 +2,7 @@
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel,
+    QCheckBox, QComboBox, QDialog, QFormLayout, QHBoxLayout, QLabel,
     QLineEdit, QPlainTextEdit, QPushButton, QSpinBox,
     QTabWidget, QVBoxLayout, QWidget,
 )
@@ -116,11 +116,16 @@ class SettingsDialog(QDialog):
 
         self.edit_label = QLineEdit(self.settings.redaction_label)
 
+        self.chk_updates = QCheckBox("Vérifier les nouvelles versions sur GitHub au démarrage")
+        self.chk_updates.setChecked(self.settings.check_updates)
+        self.chk_updates.setToolTip(fmt_tip("🌐 Mises à jour", "Seule connexion réseau de l'application (API publique GitHub, aucune donnée transmise). Décochez pour un fonctionnement 100 % hors ligne."))
+
         form_ui.addRow("🌐 Langue de l'interface :", self.combo_lang)
         form_ui.addRow("🌗 Thème visuel :", self.combo_theme)
         form_ui.addRow("🔠 Taille de la police :", self.spin_font)
         form_ui.addRow("🎨 Couleur d'accentuation :", self.combo_accent)
         form_ui.addRow("⬛ Libellé de caviardage :", self.edit_label)
+        form_ui.addRow("🌐 Mises à jour :", self.chk_updates)
         self.tabs.addTab(tab_ui, "✨ Apparence && Polices")
 
         # Onglet 2 : Mots-clés établissement et coordonnées génériques
@@ -169,6 +174,7 @@ class SettingsDialog(QDialog):
         self.settings.ui_font_size = int(self.spin_font.value())
         self.settings.ui_theme = self.combo_theme.currentText()
         self.settings.accent_color = str(self.combo_accent.currentData() or "#e05a2b")
+        self.settings.check_updates = self.chk_updates.isChecked()
         self.settings.redaction_label = self.edit_label.text().strip() or "[ANONYMISÉ RGPD]"
         self.settings.school_keywords = [
             ln.strip() for ln in self.edit_keywords.toPlainText().splitlines() if ln.strip()

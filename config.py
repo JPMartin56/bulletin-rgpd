@@ -83,6 +83,8 @@ class AppSettings:
     remove_all_images: bool = True
     deduplicate_pages: bool = True
     deduplicate_by_student: bool = True
+    # Vérification des nouvelles versions sur GitHub au démarrage (désactivable)
+    check_updates: bool = True
     # Détection heuristique de noms/INE/dates hors listes (désactivée par défaut)
     detect_generic_names: bool = False
     ui_font_size: int = 15
@@ -134,6 +136,7 @@ class AppSettings:
                 remove_all_images=bool(data.get("remove_all_images", True)),
                 deduplicate_pages=bool(data.get("deduplicate_pages", True)),
                 deduplicate_by_student=bool(data.get("deduplicate_by_student", True)),
+                check_updates=bool(data.get("check_updates", True)),
                 detect_generic_names=bool(data.get("detect_generic_names", False)),
                 ui_font_size=int(data.get("ui_font_size", 15)),
                 school_lines=list(data.get("school_lines", [])),
@@ -160,6 +163,7 @@ class AppSettings:
             "remove_all_images": self.remove_all_images,
             "deduplicate_pages": self.deduplicate_pages,
             "deduplicate_by_student": self.deduplicate_by_student,
+            "check_updates": self.check_updates,
             "detect_generic_names": self.detect_generic_names,
             "ui_font_size": self.ui_font_size,
             "ui_theme": self.ui_theme,

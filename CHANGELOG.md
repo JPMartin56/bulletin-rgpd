@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [Non publié]
+
+### Mises à jour désactivables
+- Nouvelle case **« Vérifier les nouvelles versions sur GitHub au démarrage »** (Paramètres › Apparence, activée par défaut). Décochée, l'application n'effectue plus aucune connexion réseau.
+
 ## [v3.11.0] - 2026-12-19
 
 ### Détection générique (option, désactivée par défaut)
