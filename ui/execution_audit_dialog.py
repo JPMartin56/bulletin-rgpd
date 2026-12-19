@@ -57,6 +57,29 @@ def _make_stat_tile(icon: str, label: str, bg: str, border: str, fg: str) -> tup
     lay.addWidget(sub_lbl)
     return tile, val_lbl
 
+
+def _generic_block(detections: list[str]) -> str:
+    """Bloc HTML résumant la détection générique par catégorie, avec au plus 5 lignes de détail."""
+    counts: dict[str, int] = {}
+    for d in detections:
+        head = d.split(" : ", 1)[0]
+        cat = head.split(" · ", 1)[1] if " · " in head else head
+        counts[cat] = counts.get(cat, 0) + 1
+    summary = " · ".join(f"{n} {html.escape(c)}" for c, n in counts.items())
+    shown = [html.escape(hide_detail(g)) for g in detections[:5]]
+    if len(detections) > 5:
+        shown.append(f"… et {len(detections) - 5} autre(s)")
+    lis = "".join(f"<li>{g}</li>" for g in shown)
+    return (
+        "<div style='background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+        f"<b style='color:#c2410c;'>🧪 Détection générique : {len(detections)} élément(s) masqué(s) hors listes</b>"
+        f"<br>{summary}"
+        "<br><i>Vérifiez qu'aucun mot légitime n'a été masqué. Le détail complet (copier le bilan) contient des données "
+        "personnelles : ne le collez pas dans une IA.</i>"
+        f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{lis}</ul></div>"
+    )
+
+
 class ExecutionAuditDialog(QDialog):
     """Fenêtre unifiée : progression orange en cours -> verte à la fin + rapport HTML."""
 
@@ -195,7 +218,7 @@ class ExecutionAuditDialog(QDialog):
         self.details_view = QTextBrowser()
         self.details_view.setOpenExternalLinks(False)
         self.details_view.setHtml(
-            "<div style='color:#64748b; padding:12px;'>⏳ Génération du bilan d'audit RGPD en cours...</div>"
+            "<div style='color:#64748b; padding:12px;'>Le bilan s'affichera ici après le traitement.</div>"
         )
         self.details_view.setStyleSheet(
             "QTextBrowser { background-color: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0;"
@@ -342,6 +365,29 @@ class ExecutionAuditDialog(QDialog):
         # Construction d'un rapport HTML clair, coloré et agréable à lire
         blocks: list[str] = ["<div style='font-family: sans-serif; line-height: 1.5;'>"]
 
+        # Contrôle final du PDF produit (relecture automatique)
+        if report.residual_findings or report.image_only_pages:
+            items = [html.escape(f) for f in report.residual_findings[:20]]
+            if len(report.residual_findings) > 20:
+                items.append(f"… et {len(report.residual_findings) - 20} autre(s)")
+            if report.image_only_pages:
+                items.append(
+                    f"Pages sans texte (scan) : {report.image_only_pages} — le caviardage textuel est impuissant, "
+                    "vérifiez-les visuellement"
+                )
+            lis = "".join(f"<li>{i}</li>" for i in items)
+            blocks.append(
+                "<div style='background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                "<b style='color:#b91c1c;'>🔎 Contrôle final : points à vérifier avant tout partage</b>"
+                f"<ul style='margin:4px 0 0 18px; color:#7f1d1d;'>{lis}</ul></div>"
+            )
+        else:
+            blocks.append(
+                "<div style='background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                "<b style='color:#15803d;'>🔎 Contrôle final : aucun reste de nom, téléphone ou e-mail détecté</b></div>"
+            )
+
+
         # Encadré contrôle de complétude de la classe
         if self.roster_count > 0:
             if report.missing_students:
@@ -370,42 +416,9 @@ class ExecutionAuditDialog(QDialog):
                 f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{dup_lis}</ul></div>"
             )
 
-        # Détail de la détection générique (option) : permet de repérer les faux positifs
+        # Détail de la détection générique (option) : résumé par catégorie + 5 lignes max
         if report.generic_detections:
-            shown = report.generic_detections[:40]
-            gen_items = [html.escape(hide_detail(g)) for g in shown]
-            if len(report.generic_detections) > 40:
-                gen_items.append(f"… et {len(report.generic_detections) - 40} autre(s)")
-            gen_lis = "".join(f"<li>{g}</li>" for g in gen_items)
-            blocks.append(
-                "<div style='background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
-                f"<b style='color:#c2410c;'>🧪 Détection générique : {len(report.generic_detections)} élément(s) masqué(s) hors listes</b>"
-                "<br><i>Vérifiez qu'aucun mot légitime n'a été masqué. Ce détail contient des données personnelles : "
-                "ne le copiez pas dans une IA.</i>"
-                f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{gen_lis}</ul></div>"
-            )
-
-        # Contrôle final du PDF produit (relecture automatique)
-        if report.residual_findings or report.image_only_pages:
-            items = [html.escape(f) for f in report.residual_findings[:20]]
-            if len(report.residual_findings) > 20:
-                items.append(f"… et {len(report.residual_findings) - 20} autre(s)")
-            if report.image_only_pages:
-                items.append(
-                    f"Pages sans texte (scan) : {report.image_only_pages} — le caviardage textuel est impuissant, "
-                    "vérifiez-les visuellement"
-                )
-            lis = "".join(f"<li>{i}</li>" for i in items)
-            blocks.append(
-                "<div style='background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
-                "<b style='color:#b91c1c;'>🔎 Contrôle final : points à vérifier avant tout partage</b>"
-                f"<ul style='margin:4px 0 0 18px; color:#7f1d1d;'>{lis}</ul></div>"
-            )
-        else:
-            blocks.append(
-                "<div style='background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
-                "<b style='color:#15803d;'>🔎 Contrôle final : aucun reste de nom, téléphone ou e-mail détecté</b></div>"
-            )
+            blocks.append(_generic_block(report.generic_detections))
 
         # Synthèse technique des opérations
         blocks.append(

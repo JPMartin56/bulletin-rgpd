@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+### Bilan d'audit plus lisible
+- Le verdict **Contrôle final** s'affiche en tête du bilan (visible sans défilement).
+- La détection générique est résumée par catégorie, avec 5 lignes de détail au plus.
+- Texte d'attente corrigé avant le traitement.
+
 ### Outil de capture
 - `tools/capture.py` : captures hors écran des Étapes 1 à 4 avec un PDF entièrement fictif et un HOME isolé (aucune donnée réelle, vos réglages ne sont pas touchés).
 
