@@ -5,6 +5,7 @@ from pathlib import Path
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDropEvent, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
+from core.privacy import display_name
 
 # Méthode _extract_dropped_paths
 def _extract_dropped_paths(mime_data) -> list[Path]:
@@ -187,7 +188,7 @@ class PdfDropZone(QFrame):
     def set_loaded_pdf(self, pdf_path: Path) -> None:
         """Enregistre et affiche le PDF chargé en vert."""
         self._loaded_pdf = pdf_path
-        self.lbl_main.setText(f"✅ PDF chargé : {pdf_path.name}")
+        self.lbl_main.setText(f"✅ PDF chargé : {display_name(pdf_path.name)}")
         self.lbl_hint.setText(f"Dossier : {pdf_path.parent}")
         self.icon_label.setPixmap(build_pdf_badge_pixmap(54, loaded=True))
         self.btn_clear.setVisible(True)
@@ -208,7 +209,7 @@ class PdfDropZone(QFrame):
         """Restaure l'apparence exacte (vert si PDF chargé, sinon repos)."""
         if self._loaded_pdf is not None:
             self._set_loaded_style()
-            self.lbl_main.setText(f"📄 PDF chargé : {self._loaded_pdf.name}")
+            self.lbl_main.setText(f"📄 PDF chargé : {display_name(self._loaded_pdf.name)}")
         else:
             self._set_idle_style()
             self.lbl_main.setText("Glissez-déposez votre fichier PDF de bulletins ici")
@@ -363,7 +364,7 @@ class CsvDropZone(QFrame):
     def set_loaded_csv(self, csv_path: Path, count: int) -> None:
         """Enregistre et affiche la liste chargée en vert."""
         self._loaded_info = (csv_path, count)
-        self.lbl_main.setText(f"✅ {csv_path.name} ({count} {self._loaded_noun} chargé(s))")
+        self.lbl_main.setText(f"✅ {display_name(csv_path.name)} ({count} {self._loaded_noun} chargé(s))")
         self.lbl_hint.setText("Liste prête (glissez un autre CSV pour remplacer ou cliquez ✕)")
         self.btn_clear.setVisible(True)
         self._set_loaded_style()
@@ -383,7 +384,7 @@ class CsvDropZone(QFrame):
         if self._loaded_info is not None:
             csv_path, count = self._loaded_info
             self._set_loaded_style()
-            self.lbl_main.setText(f"✅ {csv_path.name} ({count} {self._loaded_noun} chargé(s))")
+            self.lbl_main.setText(f"✅ {display_name(csv_path.name)} ({count} {self._loaded_noun} chargé(s))")
         else:
             self._set_idle_style()
             self.lbl_main.setText(self._idle_text)

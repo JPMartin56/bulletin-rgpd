@@ -25,6 +25,7 @@ from core.roster import StudentRecord
 from ui.audit_viewer import AuditViewerDialog
 from ui.icon import build_app_icon
 from ui.tooltips import fmt_tip
+from core.privacy import display_name, display_path, hide_detail, hide_names
 
 STEP_TITLES = {
     1: "Étape 1 : Détection et suppression des pages en double",
@@ -329,8 +330,8 @@ class ExecutionAuditDialog(QDialog):
         self.header_badge.setStyleSheet("font-size: 22px; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 11px;")
         self.header_title.setText("Traitement RGPD terminé avec succès")
         self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #15803d;")
-        self.header_sub.setText(f"📄 Fichier généré : {report.output_file.name}")
-        self.header_sub.setToolTip(str(report.output_file))
+        self.header_sub.setText(f"📄 Fichier généré : {display_name(report.output_file.name)}")
+        self.header_sub.setToolTip(display_path(report.output_file))
 
         dup_total = len(report.exact_duplicates_removed) + len(report.student_duplicates_removed)
         self.val_pages.setText(f"📄  {report.total_pages_final}/{report.total_pages_initial}")
@@ -345,7 +346,7 @@ class ExecutionAuditDialog(QDialog):
         if self.roster_count > 0:
             if report.missing_students:
                 missing_items = "".join(
-                    f"<li><b>{html.escape(m)}</b></li>" for m in report.missing_students
+                    f"<li><b>{html.escape(m)}</b></li>" for m in hide_names(report.missing_students)
                 )
                 blocks.append(
                     f"<div style='background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
@@ -361,7 +362,7 @@ class ExecutionAuditDialog(QDialog):
         # Liste détaillée des doublons d'élèves retirés
         if report.student_duplicates_removed:
             dup_lis = "".join(
-                f"<li>{html.escape(d)}</li>" for d in report.student_duplicates_removed
+                f"<li>{html.escape(hide_detail(d))}</li>" for d in report.student_duplicates_removed
             )
             blocks.append(
                 f"<div style='background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
@@ -372,7 +373,7 @@ class ExecutionAuditDialog(QDialog):
         # Détail de la détection générique (option) : permet de repérer les faux positifs
         if report.generic_detections:
             shown = report.generic_detections[:40]
-            gen_items = [html.escape(g) for g in shown]
+            gen_items = [html.escape(hide_detail(g)) for g in shown]
             if len(report.generic_detections) > 40:
                 gen_items.append(f"… et {len(report.generic_detections) - 40} autre(s)")
             gen_lis = "".join(f"<li>{g}</li>" for g in gen_items)

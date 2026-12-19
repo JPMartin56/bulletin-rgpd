@@ -29,6 +29,7 @@ import pymupdf
 
 from config import APP_VERSION
 from ui.icon import build_app_icon
+from core.privacy import display_name
 
 class PageCanvas(QLabel):
     """Canevas interactif supportant Rectangle, Cercle, Polygone, Gomme et Suppression."""
@@ -290,7 +291,7 @@ class TemplateEditorDialog(QDialog):
         self.pdf_path = pdf_path
         self.doc = pymupdf.open(str(pdf_path))
         self.page_index = 0
-        self.setWindowTitle(f"Gabarit visuel RGPD — {pdf_path.name} ({APP_VERSION})")
+        self.setWindowTitle(f"Gabarit visuel RGPD — {display_name(pdf_path.name)} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.resize(1040, 860)
         self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")

@@ -21,6 +21,7 @@ import pymupdf
 from config import APP_VERSION
 from ui.exploitation_panel import copy_file_to_clipboard, export_single_page_pdf, extract_full_document_text
 from ui.icon import build_app_icon
+from core.privacy import display_name
 
 
 class AuditViewerDialog(QDialog):
@@ -31,7 +32,7 @@ class AuditViewerDialog(QDialog):
         self.pdf_path = pdf_path
         self.doc = pymupdf.open(str(pdf_path))
         self.page_index = 0
-        self.setWindowTitle(f"Vérification RGPD — {pdf_path.name} ({APP_VERSION})")
+        self.setWindowTitle(f"Vérification RGPD — {display_name(pdf_path.name)} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.resize(1120, 800)
         self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
@@ -46,7 +47,7 @@ class AuditViewerDialog(QDialog):
         root.setSpacing(10)
 
         top = QHBoxLayout()
-        title = QLabel(f"👁 Contrôle visuel & flux texte réel : {self.pdf_path.name}")
+        title = QLabel(f"👁 Contrôle visuel & flux texte réel : {display_name(self.pdf_path.name)}")
         title.setStyleSheet("font-weight: 800; color: #0f172a;")
         top.addWidget(title)
         top.addStretch()
@@ -172,7 +173,7 @@ class AuditViewerDialog(QDialog):
         """Copie le fichier PDF intégral dans le presse-papier."""
         copy_file_to_clipboard(self.pdf_path)
         self.lbl_copy_status.setStyleSheet("font-weight: 700; color: #15803d;")
-        self.lbl_copy_status.setText(f"✅ PDF intégral ({self.pdf_path.name}) copié (Ctrl+V) !")
+        self.lbl_copy_status.setText(f"✅ PDF intégral ({display_name(self.pdf_path.name)}) copié (Ctrl+V) !")
 
     def closeEvent(self, event) -> None:  # type: ignore[override]
         """Ferme proprement le document PyMuPDF."""

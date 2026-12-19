@@ -11,6 +11,7 @@ bulletin-rgpd/
 │   ├── pdf_anonymizer.py        # Moteur RGPD PyMuPDF (5 passes, double motif, dédoublonnage, export)
 │   ├── cli.py                   # Mode ligne de commande (sans PyQt6) : python main.py --pdf ...
 │   ├── generic_detector.py      # Détection heuristique optionnelle (civilités, NOM Prénom, INE, naissance)
+│   ├── privacy.py               # Mode discret : masquage des noms de fichiers et de personnes à l'écran
 │   ├── roster.py                # Analyseurs CSV/TXT tolérants (élèves & enseignants, UTF-8 / Latin-1)
 │   ├── sys_logger.py            # Journalisation rotative dans ~/.local/state/bulletin-rgpd.log
 │   └── update_checker.py        # Vérification asynchrone des mises à jour GitHub (releases & tags)

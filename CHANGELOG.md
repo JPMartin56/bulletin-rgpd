@@ -2,6 +2,10 @@
 
 ## [Non publié]
 
+### Mode discret
+- Nouvelle option **« Mode discret »** (Paramètres › Apparence, ou **Ctrl+Maj+D**) : masque les noms de fichiers (PDF, CSV), les chemins et les listes nominatives à l'écran, ainsi que les noms d'élèves dans les bilans d'audit, pour les captures d'écran et la projection. Les fichiers produits ne sont pas modifiés.
+- Module `core/privacy.py` (sans Qt) et tests dédiés.
+
 ### Mises à jour désactivables
 - Nouvelle case **« Vérifier les nouvelles versions sur GitHub au démarrage »** (Paramètres › Apparence, activée par défaut). Décochée, l'application n'effectue plus aucune connexion réseau.
 

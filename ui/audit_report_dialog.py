@@ -19,6 +19,7 @@ from config import APP_VERSION
 from core.pdf_anonymizer import AuditReport
 from ui.audit_viewer import AuditViewerDialog
 from ui.icon import build_app_icon
+from core.privacy import display_name, display_path, hide_detail, hide_names
 
 def _make_stat_tile(icon: str, value: str, label: str, bg: str, border: str, fg: str) -> QFrame:
     """Crée une petite tuile statistique pastel (fidèle au studio)."""
@@ -54,7 +55,7 @@ class AuditReportDialog(QDialog):
         super().__init__(parent)
         self.report = report
         self.roster_count = roster_count
-        self.setWindowTitle(f"Rapport d'audit RGPD — {report.output_file.name} ({APP_VERSION})")
+        self.setWindowTitle(f"Rapport d'audit RGPD — {display_name(report.output_file.name)} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.setMinimumSize(760, 520)
         self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
@@ -78,7 +79,7 @@ class AuditReportDialog(QDialog):
         col.setSpacing(2)
         title = QLabel("✅ Traitement RGPD terminé avec succès")
         title.setStyleSheet("font-size: 19px; font-weight: 800; color: #0f172a;")
-        sub = QLabel(f"📄 Fichier généré : {self.report.output_file}")
+        sub = QLabel(f"📄 Fichier généré : {display_path(self.report.output_file)}")
         sub.setStyleSheet("font-size: 13px; color: #475569;")
         col.addWidget(title)
         col.addWidget(sub)
@@ -192,7 +193,7 @@ class AuditReportDialog(QDialog):
         lines = [
             f"• Pages initiales : {self.report.total_pages_initial}  →  Pages finales : {self.report.total_pages_final}",
             f"• Doublons exacts supprimés : {len(self.report.exact_duplicates_removed)} ({self.report.exact_duplicates_removed or 'aucun'})",
-            f"• Doublons d'un même élève (2e, 3e+) : {len(self.report.student_duplicates_removed)} ({', '.join(self.report.student_duplicates_removed) or 'aucun'})",
+            f"• Doublons d'un même élève (2e, 3e+) : {len(self.report.student_duplicates_removed)} ({', '.join(hide_detail(d) for d in self.report.student_duplicates_removed) or 'aucun'})",
             f"• Images supprimées définitivement : {self.report.images_removed_count}",
             f"• Zones caviardées (glyphs + aperçu) : {self.report.redactions_applied_count}",
             "",
@@ -203,7 +204,7 @@ class AuditReportDialog(QDialog):
             )
             if self.report.missing_students:
                 lines.append("⚠️ ÉLÈVES MANQUANTS DANS LE PDF :")
-                for missing in self.report.missing_students:
+                for missing in hide_names(self.report.missing_students):
                     lines.append(f"   - {missing}")
             else:
                 lines.append("🎉 Aucun élève manquant : la classe est complète.")
@@ -215,7 +216,7 @@ class AuditReportDialog(QDialog):
         if self.report.generic_detections:
             lines.append(f"🧪 DÉTECTION GÉNÉRIQUE : {len(self.report.generic_detections)} élément(s) masqué(s) hors listes (à vérifier, données personnelles : ne pas coller dans une IA)")
             for item in self.report.generic_detections:
-                lines.append(f"   - {item}")
+                lines.append(f"   - {hide_detail(item)}")
             lines.append("")
         if self.report.residual_findings or self.report.image_only_pages:
             lines.append("🔎 CONTRÔLE FINAL : points à vérifier avant tout partage")

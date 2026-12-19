@@ -126,6 +126,10 @@ class SettingsDialog(QDialog):
         form_ui.addRow("🎨 Couleur d'accentuation :", self.combo_accent)
         form_ui.addRow("⬛ Libellé de caviardage :", self.edit_label)
         form_ui.addRow("🌐 Mises à jour :", self.chk_updates)
+        self.chk_discreet = QCheckBox("Mode discret : masquer les noms de fichiers et d'élèves à l'écran")
+        self.chk_discreet.setChecked(self.settings.discreet_mode)
+        self.chk_discreet.setToolTip(fmt_tip("🕶️ Mode discret", "Masque les noms de PDF, de fichiers et de personnes dans l'interface et les bilans (captures d'écran, projection). Raccourci : Ctrl+Maj+D. N'altère jamais les fichiers produits."))
+        form_ui.addRow("🕶️ Confidentialité :", self.chk_discreet)
         self.tabs.addTab(tab_ui, "✨ Apparence && Polices")
 
         # Onglet 2 : Mots-clés établissement et coordonnées génériques
@@ -175,6 +179,7 @@ class SettingsDialog(QDialog):
         self.settings.ui_theme = self.combo_theme.currentText()
         self.settings.accent_color = str(self.combo_accent.currentData() or "#e05a2b")
         self.settings.check_updates = self.chk_updates.isChecked()
+        self.settings.discreet_mode = self.chk_discreet.isChecked()
         self.settings.redaction_label = self.edit_label.text().strip() or "[ANONYMISÉ RGPD]"
         self.settings.school_keywords = [
             ln.strip() for ln in self.edit_keywords.toPlainText().splitlines() if ln.strip()

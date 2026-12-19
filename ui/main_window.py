@@ -44,6 +44,7 @@ from ui.settings_dialog import SettingsDialog
 from ui.coffee_easter_egg import BugReportDialog, ChristmasCoffeeDialog
 from ui.template_editor import TemplateEditorDialog
 from ui.tooltips import apply_global_tooltip_theme, fmt_tip
+from core.privacy import display_name, set_discreet
 
 # Méthode _fmt_tip
 def _fmt_tip(title: str, body: str, hint: str = "") -> str:
@@ -125,6 +126,7 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.settings = AppSettings.load()
         self._last_report: AuditReport | None = None
+        set_discreet(self.settings.discreet_mode)
         self._last_roster_count: int = 0
         self.setWindowTitle(APP_TITLE)
         self.setWindowIcon(build_app_icon())
@@ -140,6 +142,10 @@ class MainWindow(QMainWindow):
         self._install_rich_tooltips()
         self._apply_font_size()
         self._refresh_log_badge()
+        self._apply_discreet_ui()
+        from PyQt6.QtGui import QKeySequence, QShortcut
+
+        QShortcut(QKeySequence("Ctrl+Shift+D"), self, activated=self._toggle_discreet)
         self._start_update_check()
 
     # Méthode _create_section
@@ -1054,7 +1060,7 @@ class MainWindow(QMainWindow):
             n_tch = len(parse_roster_text(self.teachers_edit.toPlainText()))
             n_sch = len([l for l in self.school_lines_edit.toPlainText().splitlines() if l.strip()])
             n_zon = len(self.settings.custom_shapes) + len(self.settings.custom_zones)
-            pdf_lbl = f"<b>{in_p.name}</b>" if s1_ok and in_p else "<span style='color:#dc2626;'>Aucun PDF sélectionné</span>"
+            pdf_lbl = f"<b>{display_name(in_p.name)}</b>" if s1_ok and in_p else "<span style='color:#dc2626;'>Aucun PDF sélectionné</span>"
             active_rules = []
             if self.chk_deduplicate.isChecked(): active_rules.append("Doublons exacts")
             if self.chk_dedup_student.isChecked(): active_rules.append("Doublons élève")
@@ -1073,12 +1079,42 @@ class MainWindow(QMainWindow):
                 "<span style='color:#c2410c; font-weight:700;'>⚠️ Sélectionnez d'abord un PDF source à l'Étape 1 · Données</span>"
             )
             self.lbl_step2_recap.setText(
-                f"• <b>Document source :</b> {pdf_lbl}  →  <b>Sortie :</b> {out_p.name if out_p else 'Non définie'}<br>"
+                f"• <b>Document source :</b> {pdf_lbl}  →  <b>Sortie :</b> {display_name(out_p.name) if out_p else 'Non définie'}<br>"
                 f"• <b>Listes chargées :</b> {n_stu} élève(s) · {n_tch} collègue(s) · {n_sch} ligne(s) établissement<br>"
                 f"• <b>Règles actives :</b> {', '.join(active_rules)}<br>"
                 f"• <b>Masquage visuel :</b> {n_zon} forme(s) · <b>Motifs :</b> <code>{m_txt}</code> / <code>{m_zon}</code><br>"
                 f"• <b>Statut :</b> {ready_lbl}"
             )
+
+    def _apply_discreet_ui(self) -> None:
+        """Masque (ou affiche) les chemins et les listes nominatives selon le mode discret."""
+        on = self.settings.discreet_mode
+        mode = QLineEdit.EchoMode.Password if on else QLineEdit.EchoMode.Normal
+        for ed in (self.input_edit, self.output_edit):
+            ed.setEchoMode(mode)
+        for ed in (self.roster_edit, self.teachers_edit, self.school_lines_edit):
+            if not hasattr(ed, "_orig_style"):
+                ed._orig_style = ed.styleSheet()  # type: ignore[attr-defined]
+            orig = ed._orig_style  # type: ignore[attr-defined]
+            if not on:
+                ed.setStyleSheet(orig)
+            elif "{" in orig:
+                ed.setStyleSheet(orig + " QPlainTextEdit { color: transparent; }")
+            else:
+                ed.setStyleSheet(orig + ";color: transparent;")
+
+    def _toggle_discreet(self) -> None:
+        """Bascule le mode discret (raccourci Ctrl+Maj+D) et l'enregistre."""
+        from PyQt6.QtGui import QCursor
+        from PyQt6.QtWidgets import QToolTip
+
+        self.settings.discreet_mode = not self.settings.discreet_mode
+        set_discreet(self.settings.discreet_mode)
+        self._save_ui_into_settings()
+        self._apply_discreet_ui()
+        self._refresh_workflow_states()
+        state = "activé" if self.settings.discreet_mode else "désactivé"
+        QToolTip.showText(QCursor.pos(), f"🕶️ Mode discret {state}", self)
 
     def _refresh_zones_badge(self) -> None:
         """Met à jour le compteur visuel de formes géométriques et l'état du bouton 🗑️."""
@@ -1112,6 +1148,9 @@ class MainWindow(QMainWindow):
         dlg = SettingsDialog(self.settings, self, initial_tab=initial_tab)
         if dlg.exec():
             self._load_settings_into_ui()
+            set_discreet(self.settings.discreet_mode)
+            self._apply_discreet_ui()
+            self._refresh_workflow_states()
             self._apply_font_size()
 
     # Méthode _open_help_dialog
