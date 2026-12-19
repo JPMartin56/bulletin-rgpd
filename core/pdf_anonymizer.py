@@ -318,7 +318,9 @@ def _collect_people_terms(
         if not settings.keep_teacher_first_name and teacher.first_name:
             terms.update({teacher.first_name, teacher.first_name.upper(), teacher.first_name.title()})
 
-    return sorted((t for t in terms if _is_valid_single_term(t)), key=len, reverse=True)
+    # Les noms viennent des listes de l'utilisateur : ils sont toujours masqués, même s'ils
+    # ressemblent à un mot courant (la liste de mots courants ne vaut que pour les détections automatiques).
+    return sorted((t for t in terms if len(t.strip()) >= 2), key=len, reverse=True)
 
 # Méthode _collect_contact_and_school_terms
 def _collect_contact_and_school_terms(raw_text: str, settings: AppSettings) -> list[str]:
@@ -485,7 +487,7 @@ def verify_output_pdf(
             norm = normalize_text(raw)
             for kind, person in people:
                 last = normalize_text(person.last_name)
-                if last and _is_valid_single_term(person.last_name) and re.search(
+                if len(last) >= 2 and re.search(
                     rf"(?<![a-z0-9]){re.escape(last)}(?![a-z0-9])", norm
                 ):
                     findings.append(f"Page {idx + 1} : nom de famille d'un {kind} encore lisible")

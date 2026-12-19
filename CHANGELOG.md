@@ -1,5 +1,10 @@
 # Journal des modifications (CHANGELOG)
 
+## [Non publié]
+
+### Noms des listes toujours masqués
+- Un nom présent dans vos listes (élèves, collègues) est désormais **toujours** caviardé, même s'il ressemble à un mot courant (« Fort », « Lemaître », « Enseignant »). La liste de mots courants ne s'applique plus qu'aux détections automatiques. Le contrôle final applique la même règle. Contrepartie : un tel nom est aussi masqué quand il apparaît comme simple mot dans le texte.
+
 ## [v3.12.0] - 2026-12-19
 
 ### Mode discret
