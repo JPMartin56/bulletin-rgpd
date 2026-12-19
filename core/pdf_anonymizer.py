@@ -39,6 +39,15 @@ class AuditReport:
     matched_students: list[str] = field(default_factory=list)
     missing_students: list[str] = field(default_factory=list)
     unmatched_pages: list[int] = field(default_factory=list)
+    # Pages sans couche texte mais avec images (scans) : le caviardage textuel est impuissant
+    image_only_pages: list[int] = field(default_factory=list)
+    # Constats du contrôle final sur le PDF produit (vide = rien de suspect détecté)
+    residual_findings: list[str] = field(default_factory=list)
+
+    @property
+    def verification_ok(self) -> bool:
+        """Vrai si le contrôle final n'a rien détecté et qu'aucun scan n'a été rencontré."""
+        return not self.residual_findings and not self.image_only_pages
 
 # Méthode _notify
 def _notify(cb: ProgressCallback | None, step: int, status: str, pct: int, msg: str) -> None:
@@ -143,6 +152,8 @@ def process_bulletins_pdf(
         elif roster:
             report.unmatched_pages.append(idx + 1)
 
+        if not page.get_text("text").strip() and page.get_images():
+            report.image_only_pages.append(idx + 1)
         name_terms = _collect_people_terms(page_students, roster, teacher_list, settings)
         report.redactions_applied_count += _apply_true_redactions(
             page=page, terms=name_terms, replacement=settings.redaction_label
@@ -192,11 +203,13 @@ def process_bulletins_pdf(
         if student.normalized_key not in found_student_keys:
             report.missing_students.append(student.full_name)
 
-    doc.set_metadata({})
+    _scrub_document_extras(doc)
     output_pdf.parent.mkdir(parents=True, exist_ok=True)
     doc.save(str(output_pdf), garbage=4, deflate=True, clean=True)
     doc.close()
-    _notify(progress_cb, 5, "done", 100, "Fichier PDF final enregistré et compressé.")
+    report.residual_findings = verify_output_pdf(output_pdf, roster, teacher_list, settings)
+    verdict = "contrôle final : RAS" if not report.residual_findings else f"{len(report.residual_findings)} point(s) à vérifier"
+    _notify(progress_cb, 5, "done", 100, f"Fichier PDF final enregistré ({verdict}).")
     return report
 
 # Méthode _match_people_on_page
@@ -417,6 +430,66 @@ def _apply_true_redactions(
                         sh.finish(color=(0, 0, 0), width=ov["rad"] * 2, lineCap=1, lineJoin=1)
             sh.commit()
     return count
+
+
+def _scrub_document_extras(doc: pymupdf.Document) -> None:
+    """Purge métadonnées Info/XMP, signets, pièces jointes, annotations et liens."""
+    doc.set_metadata({})
+    for action in (
+        doc.del_xml_metadata,
+        lambda: doc.set_toc([]),
+        lambda: [doc.embfile_del(n) for n in list(doc.embfile_names())],
+    ):
+        try:
+            action()
+        except Exception:
+            _ = None  # Absent du document : rien à purger
+    for page in doc:
+        try:
+            for link in page.get_links():
+                page.delete_link(link)
+            for annot in list(page.annots() or []):
+                page.delete_annot(annot)
+        except Exception:
+            _ = None
+
+
+def verify_output_pdf(
+    pdf_path: Path,
+    roster: list[StudentRecord],
+    teachers: list[StudentRecord],
+    settings: AppSettings,
+) -> list[str]:
+    """Relit le PDF produit et signale tout reste de donnée personnelle.
+
+    Les constats ne contiennent jamais la donnée elle-même, seulement sa nature et la page.
+    """
+    findings: list[str] = []
+    doc = pymupdf.open(str(pdf_path))
+    try:
+        people = [("élève", p) for p in roster] + [("collègue", p) for p in teachers]
+        for idx in range(len(doc)):
+            raw = doc[idx].get_text("text")
+            norm = normalize_text(raw)
+            for kind, person in people:
+                last = normalize_text(person.last_name)
+                if last and _is_valid_single_term(person.last_name) and re.search(
+                    rf"(?<![a-z0-9]){re.escape(last)}(?![a-z0-9])", norm
+                ):
+                    findings.append(f"Page {idx + 1} : nom de famille d'un {kind} encore lisible")
+            if settings.redact_contacts:
+                if PHONE_REGEX.search(raw):
+                    findings.append(f"Page {idx + 1} : numéro de téléphone encore lisible")
+                if EMAIL_REGEX.search(raw):
+                    findings.append(f"Page {idx + 1} : adresse e-mail encore lisible")
+        meta = doc.metadata or {}
+        if any(meta.get(k) for k in ("author", "title", "subject", "keywords", "creator", "producer")):
+            findings.append("Document : métadonnées non vides")
+        if doc.embfile_count():
+            findings.append("Document : pièces jointes présentes")
+    finally:
+        doc.close()
+    return findings
 
 
 def extract_full_document_text(doc: pymupdf.Document) -> str:

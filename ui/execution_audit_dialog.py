@@ -369,6 +369,28 @@ class ExecutionAuditDialog(QDialog):
                 f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{dup_lis}</ul></div>"
             )
 
+        # Contrôle final du PDF produit (relecture automatique)
+        if report.residual_findings or report.image_only_pages:
+            items = [html.escape(f) for f in report.residual_findings[:20]]
+            if len(report.residual_findings) > 20:
+                items.append(f"… et {len(report.residual_findings) - 20} autre(s)")
+            if report.image_only_pages:
+                items.append(
+                    f"Pages sans texte (scan) : {report.image_only_pages} — le caviardage textuel est impuissant, "
+                    "vérifiez-les visuellement"
+                )
+            lis = "".join(f"<li>{i}</li>" for i in items)
+            blocks.append(
+                "<div style='background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                "<b style='color:#b91c1c;'>🔎 Contrôle final : points à vérifier avant tout partage</b>"
+                f"<ul style='margin:4px 0 0 18px; color:#7f1d1d;'>{lis}</ul></div>"
+            )
+        else:
+            blocks.append(
+                "<div style='background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                "<b style='color:#15803d;'>🔎 Contrôle final : aucun reste de nom, téléphone ou e-mail détecté</b></div>"
+            )
+
         # Synthèse technique des opérations
         blocks.append(
             f"<div style='background:#ffffff; border:1px solid #e2e8f0; padding:8px 12px; border-radius:6px;'>"

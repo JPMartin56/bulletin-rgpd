@@ -1,5 +1,13 @@
 # Journal des modifications (CHANGELOG)
 
+## [Non publié]
+
+### Fiabilité RGPD & nettoyage
+- **Contrôle final** (`verify_output_pdf`) : le PDF produit est relu ; tout reste de nom de famille, téléphone, e-mail, métadonnée ou pièce jointe est signalé dans le bilan d'audit (sans jamais afficher la donnée).
+- **Purge des extras PDF** : métadonnées Info/XMP, signets, pièces jointes, annotations et liens.
+- **Détection des scans** : les pages sans couche texte (images seules) sont signalées.
+- Nettoyage du dépôt (fichiers parasites, copies `docs/DOCUMENTATION_v*.md`), `requirements-dev.txt`, documentation alignée sur le code.
+
 ## [v3.10.1] - 2026-12-17
 
 ### Correctif binaire Windows & Linux (`--onefile`) & Stabilité

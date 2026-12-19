@@ -211,6 +211,15 @@ class AuditReportDialog(QDialog):
                 lines.append(f"ℹ️ Pages sans correspondance dans la liste : {self.report.unmatched_pages}")
         else:
             lines.append("ℹ️ Aucune liste d'élèves fournie (contrôle des manquants ignoré).")
+        lines.append("")
+        if self.report.residual_findings or self.report.image_only_pages:
+            lines.append("🔎 CONTRÔLE FINAL : points à vérifier avant tout partage")
+            for finding in self.report.residual_findings:
+                lines.append(f"   - {finding}")
+            if self.report.image_only_pages:
+                lines.append(f"   - Pages sans texte (scan) : {self.report.image_only_pages} (à vérifier visuellement)")
+        else:
+            lines.append("🔎 Contrôle final : aucun reste de nom, téléphone ou e-mail détecté.")
         return "\n".join(lines)
 
     def _copy_report(self) -> None:
