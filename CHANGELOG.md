@@ -1,6 +1,6 @@
 # Journal des modifications (CHANGELOG)
 
-## [Non publié]
+## [v3.12.0] - 2026-12-19
 
 ### Mode discret
 - Nouvelle option **« Mode discret »** (Paramètres › Apparence, ou **Ctrl+Maj+D**) : masque les noms de fichiers (PDF, CSV), les chemins et les listes nominatives à l'écran, ainsi que les noms d'élèves dans les bilans d'audit, pour les captures d'écran et la projection. Les fichiers produits ne sont pas modifiés.
