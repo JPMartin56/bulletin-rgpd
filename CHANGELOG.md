@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Barre des étapes sans défilement
+- Plus de boutons de défilement blancs : si la place manque, les titres s'abrègent avec « … ». Les boutons éventuels suivent le thème (survol à la couleur d'accent).
+
 ### Taille de police : flèches rétablies
 - Les boutons ▲▼ du champ numérique (Préférences) avaient disparu avec les thèmes ; ils sont redessinés à la couleur du thème, avec survol à la couleur d'accent.
 

@@ -66,6 +66,9 @@ class StepTabBar(QTabBar):
         self.accent_color: str = "#e05a2b"
         self.theme_name: str = DEFAULT_THEME
         self.font_px: int = 16  # taille du texte des étapes (suit la taille de police des préférences)
+        self.setUsesScrollButtons(False)  # jamais de boutons de défilement : les titres s'abrègent
+        self.setElideMode(Qt.TextElideMode.ElideRight)
+        self.setExpanding(False)
 
     def paintEvent(self, event) -> None:  # type: ignore[override]
         from PyQt6.QtGui import QColor, QFont, QPainterPath, QPen
@@ -113,7 +116,8 @@ class StepTabBar(QTabBar):
             f_txt.setBold(is_sel or is_ok)
             painter.setFont(f_txt)
             painter.setPen(fg)
-            painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, opt.text)
+            label = painter.fontMetrics().elidedText(opt.text, Qt.TextElideMode.ElideRight, max(10, rect.width() - 14))
+            painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, label)
             painter.restore()
 
 class MainWindow(QMainWindow):

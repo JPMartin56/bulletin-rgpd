@@ -165,6 +165,8 @@ def widget_rules(p: Palette, accent: str) -> str:
     wfg = readable(KINDS["warning"], p.card)
     ofg = readable(KINDS["success"], p.card)
     r += [
+        f"QTabBar QToolButton {{ background-color: {p.card}; color: {p.text}; border: 1px solid {p.border}; border-radius: 6px; }}",
+        f"QTabBar QToolButton:hover {{ background-color: {accent}; border-color: {accent}; color: {on_accent(accent)}; }}",
         f"QLabel#Muted {{ color: {p.muted}; }}",
         f"QLabel#SecWarn {{ color: {wfg}; }}",
         f"QLabel#SecOk {{ color: {ofg}; }}",
