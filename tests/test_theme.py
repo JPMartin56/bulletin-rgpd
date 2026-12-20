@@ -77,3 +77,28 @@ def test_main_window_and_settings_dialog_in_dark(app, tmp_path, monkeypatch) -> 
     dlg.close()
     w.close()
     theme.apply_theme(theme.DEFAULT_THEME, theme.DEFAULT_ACCENT, 14)
+
+
+@pytest.mark.parametrize("accent", ACCENTS)
+def test_hover_keeps_button_text_readable(accent) -> None:
+    assert theme.contrast(theme.accent_hover(accent), theme.on_accent(accent)) >= 3.0
+
+
+@pytest.mark.parametrize("name", theme.THEME_NAMES)
+@pytest.mark.parametrize("accent", ACCENTS)
+def test_accent_text_readable_on_cards(name, accent) -> None:
+    p = theme.get_palette(name)
+    assert theme.contrast(theme.accent_text(accent, p.card), p.card) >= 3.0
+
+
+@pytest.mark.parametrize("name", theme.THEME_NAMES)
+@pytest.mark.parametrize("accent", ACCENTS)
+@pytest.mark.parametrize("selected,ok", [(True, False), (True, True), (False, False), (False, True)])
+def test_step_tab_text_readable_everywhere(name, accent, selected, ok) -> None:
+    bg, _bd, fg = theme.tab_colors(name, accent, selected, ok)
+    assert theme.contrast(bg, fg) >= 3.0
+
+
+def test_amber_selected_tab_uses_dark_text() -> None:
+    assert theme.tab_colors("Pure Daylight (Clair)", "#f59e0b", True, False)[2] == "#0f172a"
+    assert theme.tab_colors("Pure Daylight (Clair)", "#e05a2b", True, False)[2] == "#ffffff"

@@ -43,7 +43,7 @@ from ui.missing_files_dialog import MissingFilesDialog
 from ui.settings_dialog import SettingsDialog
 from ui.coffee_easter_egg import BugReportDialog, ChristmasCoffeeDialog
 from ui.template_editor import TemplateEditorDialog
-from ui.theme import apply_theme, main_window_stylesheet
+from ui.theme import DEFAULT_THEME, apply_theme, get_palette, main_window_stylesheet, tab_colors
 from ui.tooltips import fmt_tip
 from core.privacy import display_name, set_discreet
 
@@ -64,6 +64,7 @@ class StepTabBar(QTabBar):
         super().__init__(parent)
         self.valid_steps: dict[int, bool] = {}
         self.accent_color: str = "#e05a2b"
+        self.theme_name: str = DEFAULT_THEME
 
     def paintEvent(self, event) -> None:  # type: ignore[override]
         from PyQt6.QtGui import QColor, QFont, QPainterPath, QPen
@@ -82,21 +83,14 @@ class StepTabBar(QTabBar):
             if idx < count - 1:
                 arrow_r = full_r.adjusted(full_r.width() - 22, 0, 0, 0)
                 painter.save()
-                painter.setPen(QColor("#94a3b8"))
+                painter.setPen(QColor(get_palette(self.theme_name).muted))
                 f_ar = QFont(self.font())
                 f_ar.setBold(True)
                 painter.setFont(f_ar)
                 painter.drawText(arrow_r, Qt.AlignmentFlag.AlignCenter, "➔")
                 painter.restore()
             rect = full_r.adjusted(0, 7 if not is_sel else 0, -24 if idx < count - 1 else -2, 2 if is_sel else -2)
-            if is_sel:
-                bg = QColor("#16a34a") if is_ok else ac_c
-                bd = QColor("#15803d") if is_ok else ac_c.darker(115)
-                fg = QColor("#ffffff")
-            elif is_ok:
-                bg, bd, fg = QColor("#dcfce7"), QColor("#86efac"), QColor("#15803d")
-            else:
-                bg, bd, fg = QColor("#e2e8f0"), QColor("#cbd5e1"), QColor("#475569")
+            bg, bd, fg = (QColor(c) for c in tab_colors(self.theme_name, ac_c.name(), is_sel, is_ok))
             painter.save()
             painter.setRenderHint(painter.RenderHint.Antialiasing)
             path = QPainterPath()
@@ -699,6 +693,7 @@ class MainWindow(QMainWindow):
         acc = getattr(self.settings, "accent_color", "#e05a2b")
         if hasattr(self, "steps_tabs") and hasattr(self.steps_tabs.tabBar(), "accent_color"):
             self.steps_tabs.tabBar().accent_color = acc
+            self.steps_tabs.tabBar().theme_name = th
             self.steps_tabs.tabBar().update()
         check_png = ensure_check_mark_png(get_config_file_path().parent / 'check_white.png')
         check_url = check_png.as_posix()

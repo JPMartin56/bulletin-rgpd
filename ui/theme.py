@@ -83,6 +83,30 @@ def accent_hover(accent: str) -> str:
     return mix(_accent(accent), "#000000", 0.18)
 
 
+def accent_text(accent: str, bg: str) -> str:
+    """Accent utilisable comme couleur de TEXTE sur le fond bg : assombri (ou éclairci en thème sombre) jusqu'à 3:1."""
+    base = _accent(accent)
+    target = "#ffffff" if luminance(bg) < 0.4 else "#000000"
+    cand = base
+    for i in range(11):
+        cand = mix(base, target, i / 10)
+        if contrast(cand, bg) >= 3.0:
+            break
+    return cand
+
+
+def tab_colors(theme: str, accent: str, selected: bool, ok: bool) -> tuple[str, str, str]:
+    """(fond, bordure, texte) d'un onglet d'étape ; le texte reste lisible sur tout accent et tout thème."""
+    p, accent = get_palette(theme), _accent(accent)
+    if selected:
+        if ok:
+            return "#16a34a", "#15803d", "#ffffff"
+        return accent, mix(accent, "#000000", 0.15), on_accent(accent)
+    if ok:
+        return mix(p.card, "#16a34a", 0.2), mix(p.card, "#16a34a", 0.45), ("#86efac" if p.dark else "#15803d")
+    return mix(p.bg, p.border, 0.5), p.border, p.muted
+
+
 def _buttons(p: Palette, accent: str, scope: str) -> str:
     on, hov = on_accent(accent), accent_hover(accent)
     return (
@@ -152,7 +176,7 @@ def dialog_stylesheet(theme: str, accent: str) -> str:
         f"QTabBar::tab {{ background-color: {p.field}; color: {p.muted}; padding: 10px 20px;"
         f" border: 1px solid {p.border}; border-bottom: none; border-top-left-radius: 8px;"
         f" border-top-right-radius: 8px; margin-right: 6px; font-size: 14px; font-weight: 700; }}"
-        f"QTabBar::tab:selected {{ background-color: {p.card}; color: {accent}; border-bottom: 3px solid {accent}; }}"
+        f"QTabBar::tab:selected {{ background-color: {p.card}; color: {accent_text(accent, p.card)}; border-bottom: 3px solid {accent}; }}"
         + _fields(p, accent, "QDialog") + _buttons(p, accent, "QDialog")
     )
 

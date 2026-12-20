@@ -7,6 +7,7 @@
 - 5ᵉ thème **Papier Chaud (Sépia)**.
 - Le texte des boutons principaux s'adapte à la couleur d'accentuation (blanc, ou foncé sur ambre et émeraude) pour rester lisible.
 - Le bouton par défaut de chaque boîte prend la couleur d'accentuation.
+- Barre des étapes : texte et couleurs calculés d'après le thème et l'accent (fini le blanc fixe sur l'ambre) ; l'accent utilisé comme couleur de texte (onglets des préférences) est assombri ou éclairci pour rester lisible.
 - Limite connue : les fenêtres du bilan, de l'éditeur de zones, de l'aide et du journal gardent encore des couleurs claires fixes (prochain lot).
 
 ### PDF protégé : mot de passe demandé dans l'interface
