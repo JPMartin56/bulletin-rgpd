@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Thème conservé au redémarrage
+- Le thème visuel et la couleur d'accentuation choisis dans Préférences étaient enregistrés mais jamais relus au démarrage : corrigé.
+
 ### Mode sombre cohérent dans la fenêtre principale
 - Le volet des étapes, les cartes et les libellés suivent désormais le thème (fini le fond beige et les libellés illisibles en Sombre) ; le volet est réappliqué à chaque changement dans Préférences.
 

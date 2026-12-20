@@ -142,6 +142,8 @@ class AppSettings:
                 discreet_mode=bool(data.get("discreet_mode", False)),
                 detect_generic_names=bool(data.get("detect_generic_names", False)),
                 ui_font_size=int(data.get("ui_font_size", 15)),
+                ui_theme=str(data.get("ui_theme", "Pure Daylight (Clair)")),
+                accent_color=str(data.get("accent_color", "#e05a2b")),
                 school_lines=list(data.get("school_lines", [])),
                 roster_lines=list(data.get("roster_lines", [])),
                 teachers_lines=list(data.get("teachers_lines", [])),
