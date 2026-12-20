@@ -43,7 +43,7 @@ from ui.missing_files_dialog import MissingFilesDialog
 from ui.settings_dialog import SettingsDialog
 from ui.coffee_easter_egg import BugReportDialog, ChristmasCoffeeDialog
 from ui.template_editor import TemplateEditorDialog
-from ui.theme import DEFAULT_THEME, apply_theme, get_palette, main_window_stylesheet, tab_colors
+from ui.theme import DEFAULT_THEME, apply_theme, get_palette, main_window_stylesheet, mix, tab_colors
 from ui.tooltips import fmt_tip
 from core.privacy import display_name, set_discreet
 
@@ -209,7 +209,7 @@ class MainWindow(QMainWindow):
         layout.setContentsMargins(14, 10, 14, 10)
         layout.setSpacing(8)
         lbl = QLabel(title)
-        lbl.setStyleSheet("font-weight: 800; color: #0f172a; background: transparent; border: none;")
+        lbl.setStyleSheet("font-weight: 800; background: transparent; border: none;")
         layout.addWidget(lbl)
         return frame, layout
 
@@ -232,7 +232,7 @@ class MainWindow(QMainWindow):
         top_bar.addWidget(app_badge)
 
         lbl_app = QLabel(APP_NAME)
-        lbl_app.setStyleSheet("font-size: 19px; font-weight: 800; color: #0f172a;")
+        lbl_app.setStyleSheet("font-size: 19px; font-weight: 800;")
         top_bar.addWidget(lbl_app)
         top_bar.addStretch()
 
@@ -272,7 +272,7 @@ class MainWindow(QMainWindow):
         ver_layout.setSpacing(0)
         self.lbl_ver_num = QLabel(APP_VERSION)
         self.lbl_ver_num.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.lbl_ver_num.setStyleSheet("font-weight: 800; font-size: 12px; color: #0f172a; border: none;")
+        self.lbl_ver_num.setStyleSheet("font-weight: 800; font-size: 12px; border: none;")
         self.lbl_ver_date = QLabel(APP_RELEASE_DATE)
         self.lbl_ver_date.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.lbl_ver_date.setStyleSheet("font-size: 11px; color: #64748b; border: none;")
@@ -348,9 +348,9 @@ class MainWindow(QMainWindow):
         col = QVBoxLayout()
         col.setSpacing(2)
         t_lbl = QLabel(title_txt)
-        t_lbl.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a; background: transparent;")
+        t_lbl.setStyleSheet("font-size: 18px; font-weight: 800; background: transparent;")
         s_lbl = QLabel(sub_txt)
-        s_lbl.setStyleSheet("font-size: 12px; color: #475569; background: transparent;")
+        s_lbl.setStyleSheet("font-size: 12px; background: transparent;")
         col.addWidget(t_lbl)
         col.addWidget(s_lbl)
         hdr.addLayout(col, stretch=1)
@@ -511,7 +511,7 @@ class MainWindow(QMainWindow):
         label_row = QHBoxLayout()
         label_row.setContentsMargins(20, 0, 0, 0)
         lbl_motif = QLabel("↳ Motif de caviardage :")
-        lbl_motif.setStyleSheet("color: #475569; font-weight: 600; background: transparent;")
+        lbl_motif.setStyleSheet("font-weight: 600; background: transparent;")
         label_row.addWidget(lbl_motif)
         self.redaction_label_edit = QLineEdit()
         self.redaction_label_edit.setPlaceholderText("[ANONYMISÉ RGPD]")
@@ -547,7 +547,7 @@ class MainWindow(QMainWindow):
             "• Appliquez automatiquement vos formes à <b>toutes les pages du document</b> en un clic."
         )
         lbl_explain.setWordWrap(True)
-        lbl_explain.setStyleSheet("color: #334155; font-size: 14px; line-height: 1.45; background: transparent;")
+        lbl_explain.setStyleSheet("font-size: 14px; line-height: 1.45; background: transparent;")
         info_row.addWidget(lbl_explain, stretch=1)
         preview_lay.addLayout(info_row)
 
@@ -574,7 +574,7 @@ class MainWindow(QMainWindow):
 
         zone_motif_row = QHBoxLayout()
         lbl_z_motif = QLabel("↳ Motif des zones visuelles :")
-        lbl_z_motif.setStyleSheet("color: #475569; font-weight: 600; background: transparent;")
+        lbl_z_motif.setStyleSheet("font-weight: 600; background: transparent;")
         zone_motif_row.addWidget(lbl_z_motif)
         self.zone_redaction_label_edit = QLineEdit()
         self.zone_redaction_label_edit.setPlaceholderText("[ZONE MASQUÉE] (vide = utiliser le motif général)")
@@ -604,7 +604,7 @@ class MainWindow(QMainWindow):
         recap_row.addWidget(lbl_recap_ico)
         self.lbl_step2_recap = QLabel("• Chargement des données en cours...")
         self.lbl_step2_recap.setWordWrap(True)
-        self.lbl_step2_recap.setStyleSheet("color: #334155; font-size: 14px; line-height: 1.5; background: transparent;")
+        self.lbl_step2_recap.setStyleSheet("font-size: 14px; line-height: 1.5; background: transparent;")
         recap_row.addWidget(self.lbl_step2_recap, stretch=1)
         recap_lay.addLayout(recap_row)
         recap_lay.addStretch(1)
@@ -699,6 +699,7 @@ class MainWindow(QMainWindow):
         check_url = check_png.as_posix()
         apply_theme(th, acc, sz)
         self.setStyleSheet(main_window_stylesheet(th, acc, sz, check_url))
+        self._sync_pane_frame_style()
 
     # Méthode _load_settings_into_ui
     def _load_settings_into_ui(self) -> None:
@@ -1012,13 +1013,14 @@ class MainWindow(QMainWindow):
         if not acc.startswith("#"):
             acc = "#e05a2b"
         border_col = "#16a34a" if is_ok else acc
-        pane_bg = "#f2fbf5" if is_ok else "#fff9f5"
+        pal = get_palette(getattr(self.settings, "ui_theme", DEFAULT_THEME))
+        pane_bg = mix(pal.card, "#16a34a" if is_ok else acc, 0.07 if pal.dark else 0.04)
         self.steps_tabs.setStyleSheet(
             f"QTabWidget::pane {{ border: 3px solid {border_col}; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background: {pane_bg}; top: -2px; }}"
             "QTabWidget::tab-bar { left: 0px; }"
             "QTabBar { background: transparent; }"
             "QTabBar::tab { font-weight: 700; font-size: 13px; padding: 10px 34px 10px 18px; background: transparent; border: none; }"
-            f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: #ffffff; border: 1.5px solid #cbd5e1; border-radius: 12px; }}"
+            f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: {pal.card}; border: 1.5px solid {pal.border}; border-radius: 12px; }}"
         )
 
     def _refresh_workflow_states(self) -> None:

@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Mode sombre cohérent dans la fenêtre principale
+- Le volet des étapes, les cartes et les libellés suivent désormais le thème (fini le fond beige et les libellés illisibles en Sombre) ; le volet est réappliqué à chaque changement dans Préférences.
+
 ### Identité visuelle et thèmes
 - Nouveau module `ui/theme.py` : une palette unique par thème, appliquée en direct depuis Préférences à la fenêtre principale, au dialogue Préférences, aux infobulles, aux menus et aux boîtes système (messages, saisie du mot de passe, fichiers).
 - 5ᵉ thème **Papier Chaud (Sépia)**.
