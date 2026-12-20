@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QDragEnterEvent, QDragLeaveEvent, QDropEvent, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 from core.privacy import display_name
+from ui.theme import set_state
 
 # Méthode _extract_dropped_paths
 def _extract_dropped_paths(mime_data) -> list[Path]:
@@ -108,27 +109,17 @@ class PdfDropZone(QFrame):
     # Méthode _set_idle_style
     def _set_idle_style(self) -> None:
         """Applique le style repos (bordure pointillée douce)."""
-        self.setStyleSheet(
-            "QFrame#PdfDropZone { background-color: #f8fafc; border: 2px dashed #cbd5e1;"
-            "border-radius: 10px; }"
-            "QFrame#PdfDropZone:hover { background-color: #f0fdf4; border-color: #4ade80; }"
-        )
+        set_state(self, "idle")
 
     # Méthode _set_active_style
     def _set_active_style(self) -> None:
         """Applique le style actif lors du survol d'un PDF."""
-        self.setStyleSheet(
-            "QFrame#PdfDropZone { background-color: #f0fdf4; border: 2px dashed #16a34a;"
-            "border-radius: 10px; }"
-        )
+        set_state(self, "active")
 
     # Méthode _set_loaded_style
     def _set_loaded_style(self) -> None:
         """Applique le style vert persistant lorsqu'un PDF est chargé."""
-        self.setStyleSheet(
-            "QFrame#PdfDropZone { background-color: #f0fdf4; border: 2px solid #86efac;"
-            "border-radius: 10px; }"
-        )
+        set_state(self, "loaded")
 
     # Méthode _build_ui
     def _build_ui(self) -> None:
@@ -148,12 +139,13 @@ class PdfDropZone(QFrame):
 
         self.lbl_main = QLabel("Glissez-déposez votre fichier PDF de bulletins ici")
         self.lbl_main.setStyleSheet(
-            "font-weight: 700; color: #0f172a; background: transparent; border: none;"
+            "font-weight: 700; background: transparent; border: none;"
         )
 
         self.lbl_hint = QLabel("Format accepté : document PDF multi-pages (.pdf)")
+        self.lbl_hint.setObjectName("Muted")
         self.lbl_hint.setStyleSheet(
-            "font-size: 12px; color: #64748b; background: transparent; border: none;"
+            "font-size: 12px; background: transparent; border: none;"
         )
 
         text_col.addWidget(self.lbl_main)
@@ -164,11 +156,7 @@ class PdfDropZone(QFrame):
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear.setToolTip("Effacer la liste chargée")
         self.btn_clear.setVisible(False)
-        self.btn_clear.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
-            "border-radius: 13px; font-weight: 800; padding: 0px; }"
-            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
-        )
+        self.btn_clear.setObjectName("ClearBtn")
         self.btn_clear.clicked.connect(self.clear)
         layout.addWidget(self.btn_clear)
         self.btn_clear = QPushButton("✕")
@@ -176,11 +164,7 @@ class PdfDropZone(QFrame):
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear.setToolTip("Retirer le fichier PDF sélectionné")
         self.btn_clear.setVisible(False)
-        self.btn_clear.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
-            "border-radius: 14px; font-weight: 800; padding: 0px; }"
-            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
-        )
+        self.btn_clear.setObjectName("ClearBtn")
         self.btn_clear.clicked.connect(self.clear)
         layout.addWidget(self.btn_clear)
 
@@ -284,27 +268,17 @@ class CsvDropZone(QFrame):
     # Méthode _set_idle_style
     def _set_idle_style(self) -> None:
         """Applique le style repos."""
-        self.setStyleSheet(
-            "QFrame#CsvDropZone { background-color: #f8fafc; border: 2px dashed #cbd5e1;"
-            "border-radius: 9px; }"
-            "QFrame#CsvDropZone:hover { background-color: #f0fdf4; border-color: #4ade80; }"
-        )
+        set_state(self, "idle")
 
     # Méthode _set_active_style
     def _set_active_style(self) -> None:
         """Applique le style actif lors du survol d'un CSV/TXT."""
-        self.setStyleSheet(
-            "QFrame#CsvDropZone { background-color: #f0fdf4; border: 2px dashed #16a34a;"
-            "border-radius: 9px; }"
-        )
+        set_state(self, "active")
 
     # Méthode _set_loaded_style
     def _set_loaded_style(self) -> None:
         """Applique le style vert persistant lorsqu'une liste est chargée."""
-        self.setStyleSheet(
-            "QFrame#CsvDropZone { background-color: #f0fdf4; border: 2px solid #86efac;"
-            "border-radius: 9px; }"
-        )
+        set_state(self, "loaded")
 
     # Méthode _build_ui
     def _build_ui(self) -> None:
@@ -324,12 +298,13 @@ class CsvDropZone(QFrame):
 
         self.lbl_main = QLabel(self._idle_text)
         self.lbl_main.setStyleSheet(
-            "font-weight: 700; font-size: 13px; color: #0f172a; background: transparent; border: none;"
+            "font-weight: 700; font-size: 13px; background: transparent; border: none;"
         )
 
         self.lbl_hint = QLabel("Séparateurs ; , tabulation ou NOM Prénom (UTF-8 / Latin-1)")
+        self.lbl_hint.setObjectName("Muted")
         self.lbl_hint.setStyleSheet(
-            "font-size: 11px; color: #64748b; background: transparent; border: none;"
+            "font-size: 11px; background: transparent; border: none;"
         )
 
         text_col.addWidget(self.lbl_main)
@@ -340,11 +315,7 @@ class CsvDropZone(QFrame):
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear.setToolTip("Effacer la liste chargée")
         self.btn_clear.setVisible(False)
-        self.btn_clear.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
-            "border-radius: 13px; font-weight: 800; padding: 0px; }"
-            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
-        )
+        self.btn_clear.setObjectName("ClearBtn")
         self.btn_clear.clicked.connect(self.clear)
         layout.addWidget(self.btn_clear)
         self.btn_clear = QPushButton("✕")
@@ -352,11 +323,7 @@ class CsvDropZone(QFrame):
         self.btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
         self.btn_clear.setToolTip("Retirer le fichier PDF sélectionné")
         self.btn_clear.setVisible(False)
-        self.btn_clear.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #64748b; border: 1px solid #cbd5e1;"
-            "border-radius: 14px; font-weight: 800; padding: 0px; }"
-            "QPushButton:hover { background-color: #fef2f2; color: #dc2626; border-color: #fca5a5; }"
-        )
+        self.btn_clear.setObjectName("ClearBtn")
         self.btn_clear.clicked.connect(self.clear)
         layout.addWidget(self.btn_clear)
 

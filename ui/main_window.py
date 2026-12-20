@@ -340,10 +340,8 @@ class MainWindow(QMainWindow):
         badge = QLabel(icon_txt)
         badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         badge.setFixedSize(44, 44)
-        badge.setStyleSheet(
-            "font-size: 22px; background-color: #fff7ed; border: 1px solid #fdba74;"
-            "border-radius: 11px;"
-        )
+        badge.setObjectName("BadgeAccent")
+        badge.setStyleSheet("font-size: 22px; border-radius: 11px;")
         hdr.addWidget(badge)
         col = QVBoxLayout()
         col.setSpacing(2)
@@ -535,10 +533,8 @@ class MainWindow(QMainWindow):
         lbl_art = QLabel("🎯\n🖼️")
         lbl_art.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl_art.setFixedSize(76, 76)
-        lbl_art.setStyleSheet(
-            "font-size: 24px; background-color: #fff7ed; border: 1px solid #fdba74;"
-            "border-radius: 14px; padding: 6px;"
-        )
+        lbl_art.setObjectName("BadgeAccent")
+        lbl_art.setStyleSheet("font-size: 24px; border-radius: 14px; padding: 6px;")
         info_row.addWidget(lbl_art)
 
         lbl_explain = QLabel(
@@ -558,10 +554,8 @@ class MainWindow(QMainWindow):
         self.btn_zones.setStyleSheet("font-size: 14px; font-weight: 800; padding: 8px 20px;")
         self.btn_zones.clicked.connect(self._open_template_editor)
         self.lbl_zones_count = QLabel("0 zone(s)")
-        self.lbl_zones_count.setStyleSheet(
-            "background-color: #fff7ed; color: #c2410c; border: 1px solid #fdba74;"
-            "border-radius: 7px; padding: 4px 10px; font-weight: 700; font-size: 12px;"
-        )
+        self.lbl_zones_count.setObjectName("ZoneCount")
+        self.lbl_zones_count.setStyleSheet("border-radius: 7px; padding: 4px 10px; font-weight: 700; font-size: 12px;")
         zone_bar.addWidget(self.btn_zones, stretch=3)
         self.btn_clear_shapes = QPushButton("🗑")
         self.btn_clear_shapes.setFixedSize(44, 44)
@@ -597,10 +591,8 @@ class MainWindow(QMainWindow):
         lbl_recap_ico = QLabel("📋\n🛡️")
         lbl_recap_ico.setAlignment(Qt.AlignmentFlag.AlignCenter)
         lbl_recap_ico.setFixedSize(76, 76)
-        lbl_recap_ico.setStyleSheet(
-            "font-size: 24px; background-color: #eff6ff; border: 1px solid #bfdbfe;"
-            "border-radius: 14px; padding: 6px;"
-        )
+        lbl_recap_ico.setObjectName("BadgeInfo")
+        lbl_recap_ico.setStyleSheet("font-size: 24px; border-radius: 14px; padding: 6px;")
         recap_row.addWidget(lbl_recap_ico)
         self.lbl_step2_recap = QLabel("• Chargement des données en cours...")
         self.lbl_step2_recap.setWordWrap(True)

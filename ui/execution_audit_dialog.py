@@ -26,6 +26,7 @@ from ui.audit_viewer import AuditViewerDialog
 from ui.icon import build_app_icon
 from ui.tooltips import fmt_tip
 from core.privacy import display_name, display_path, hide_detail, hide_names
+from ui.theme import repolish
 
 STEP_TITLES = {
     1: "Étape 1 : Détection et suppression des pages en double",
@@ -35,27 +36,34 @@ STEP_TITLES = {
     5: "Étape 5 : Caviardage téléphones, emails, établissement et zones aperçu",
 }
 
-def _make_stat_tile(icon: str, label: str, bg: str, border: str, fg: str) -> tuple[QFrame, QLabel]:
-    """Crée une tuile statistique pastel et retourne (cadre, label_valeur)."""
+def _make_stat_tile(icon: str, label: str, kind: str) -> tuple[QFrame, QLabel]:
+    """Crée une tuile statistique (kind : Neutral, Warning, Info ou Success) et retourne (cadre, label_valeur)."""
     tile = QFrame()
-    tile.setStyleSheet(
-        f"QFrame {{ background-color: {bg}; border: 1px solid {border}; border-radius: 10px; }}"
-    )
+    tile.setObjectName(f"Tile{kind}")
     lay = QVBoxLayout(tile)
     lay.setContentsMargins(10, 8, 10, 8)
     lay.setSpacing(2)
 
     val_lbl = QLabel(f"{icon}  —")
+    val_lbl.setObjectName(f"TileVal{kind}")
     val_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    val_lbl.setStyleSheet(f"font-size: 17px; font-weight: 800; color: {fg}; background: transparent; border: none;")
+    val_lbl.setStyleSheet("font-size: 17px; font-weight: 800; background: transparent; border: none;")
 
     sub_lbl = QLabel(label)
+    sub_lbl.setObjectName("TileSub")
     sub_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    sub_lbl.setStyleSheet("font-size: 12px; font-weight: 600; color: #475569; background: transparent; border: none;")
+    sub_lbl.setStyleSheet("font-size: 12px; font-weight: 600; background: transparent; border: none;")
 
     lay.addWidget(val_lbl)
     lay.addWidget(sub_lbl)
     return tile, val_lbl
+
+
+def _sty(widget: QWidget, name: str, css: str) -> None:
+    """Applique un nom d'objet (couleurs issues du thème) et une mise en forme sans couleur."""
+    widget.setObjectName(name)
+    widget.setStyleSheet(css)
+    repolish(widget)
 
 
 def _generic_block(detections: list[str]) -> str:
@@ -71,7 +79,7 @@ def _generic_block(detections: list[str]) -> str:
         shown.append(f"… et {len(detections) - 5} autre(s)")
     lis = "".join(f"<li>{g}</li>" for g in shown)
     return (
-        "<div style='background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+        "<div style='color:#0f172a; background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
         f"<b style='color:#c2410c;'>🧪 Détection générique : {len(detections)} élément(s) masqué(s) hors listes</b>"
         f"<br>{summary}"
         "<br><i>Vérifiez qu'aucun mot légitime n'a été masqué. Le détail complet (copier le bilan) contient des données "
@@ -86,16 +94,17 @@ class ExecutionAuditDialog(QDialog):
     def __init__(self, parent: QWidget | None = None, embedded: bool = False) -> None:
         super().__init__(parent)
         self.embedded = embedded
+        self.setObjectName("AuditDialog")
         self.report: AuditReport | None = None
         self.roster_count: int = 0
         self.setWindowTitle(f"Exécution & Rapport d'audit RGPD ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         if embedded:
             self.setWindowFlags(Qt.WindowType.Widget)
-            self.setStyleSheet("QDialog { background-color: transparent; color: #0f172a; }")
+            self.setStyleSheet("QDialog#AuditDialog { background-color: transparent; }")
         else:
             self.setFixedSize(900, 720)
-            self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
+
         self._step_labels: dict[int, tuple[QLabel, QLabel]] = {}
         self._build_ui()
         if embedded:
@@ -106,14 +115,16 @@ class ExecutionAuditDialog(QDialog):
             self.header_sub.setText("Cliquez sur « Lancer l'anonymisation RGPD complète » ci-dessous pour démarrer.")
 
     def _set_progress_theme(self, completed: bool) -> None:
-        """Passe la barre de progression en orange (en cours) ou vert (terminé)."""
-        chunk_color = "#16a34a" if completed else "#e05a2b"
-        border_color = "#86efac" if completed else "#fdba74"
-        self.progress_bar.setStyleSheet(
-            f"QProgressBar {{ background-color: #ffffff; border: 2px solid {border_color}; "
-            f"border-radius: 8px; text-align: center; font-weight: 800; color: #0f172a; }}"
-            f"QProgressBar::chunk {{ background-color: {chunk_color}; border-radius: 6px; }}"
-        )
+        """Passe la barre de progression (et la pastille d'en-tête) en couleur d'accent (en cours) ou en vert (terminé)."""
+        self.progress_bar.setProperty("done", "yes" if completed else "no")
+        repolish(self.progress_bar)
+        if hasattr(self, "header_badge"):
+            self.header_badge.setObjectName("BadgeSuccess" if completed else "BadgeAccent")
+            repolish(self.header_badge)
+
+    def _set_title_state(self, state: str) -> None:
+        """Titre d'en-tête : orange (en cours) ou vert (terminé), couleurs issues du thème."""
+        _sty(self.header_title, "AuditTitleDone" if state == "done" else "AuditTitleRun", "font-size: 18px; font-weight: 800;")
 
     # Construction du panneau de suivi des 5 passes RGPD et du bilan d'audit
     # Affiche la progression en direct puis le rapport de complétude par élève
@@ -128,18 +139,17 @@ class ExecutionAuditDialog(QDialog):
         self.header_badge = QLabel("🛡️")
         self.header_badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.header_badge.setFixedSize(44, 44)
-        self.header_badge.setStyleSheet(
-            "font-size: 22px; background-color: #fff7ed; border: 1px solid #fdba74;"
-            "border-radius: 11px;"
-        )
+        self.header_badge.setObjectName("BadgeAccent")
+        self.header_badge.setStyleSheet("font-size: 22px; border-radius: 11px;")
         header.addWidget(self.header_badge)
 
         col = QVBoxLayout()
         col.setSpacing(2)
         self.header_title = QLabel("Exécution du pipeline d'anonymisation RGPD...")
-        self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #c2410c;")
+        self._set_title_state("run")
         self.header_sub = QLabel("Traitement en cours, veuillez patienter...")
-        self.header_sub.setStyleSheet("font-size: 12px; color: #475569;")
+        self.header_sub.setObjectName("AuditSub")
+        self.header_sub.setStyleSheet("font-size: 12px;")
         col.addWidget(self.header_title)
         col.addWidget(self.header_sub)
         header.addLayout(col)
@@ -148,6 +158,7 @@ class ExecutionAuditDialog(QDialog):
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
+        self.progress_bar.setObjectName("AuditBar")
         self.progress_bar.setMinimumHeight(24)
         self._set_progress_theme(completed=False)
         root.addWidget(self.progress_bar)
@@ -162,9 +173,7 @@ class ExecutionAuditDialog(QDialog):
         root.addWidget(self.btn_inline_run)
 
         steps_card = QFrame()
-        steps_card.setStyleSheet(
-            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
-        )
+        steps_card.setObjectName("AuditCard")
         steps_lay = QVBoxLayout(steps_card)
         steps_lay.setContentsMargins(16, 12, 16, 12)
         steps_lay.setSpacing(7)
@@ -173,10 +182,10 @@ class ExecutionAuditDialog(QDialog):
             row = QHBoxLayout()
             lbl_step = QLabel(f"⏳  {label_txt}")
             lbl_step.setFixedHeight(26)
-            lbl_step.setStyleSheet("font-weight: 600; font-size: 13px; color: #475569; padding: 2px 8px; border: none;")
+            _sty(lbl_step, "StepWait", "font-size: 13px;")
             lbl_detail = QLabel("En attente")
             lbl_detail.setFixedHeight(26)
-            lbl_detail.setStyleSheet("font-size: 12px; color: #94a3b8; border: none;")
+            _sty(lbl_detail, "StepDetailWait", "font-size: 12px;")
             row.addWidget(lbl_step)
             row.addStretch()
             row.addWidget(lbl_detail)
@@ -187,10 +196,10 @@ class ExecutionAuditDialog(QDialog):
 
         tiles_row = QHBoxLayout()
         tiles_row.setSpacing(10)
-        t_pages, self.val_pages = _make_stat_tile("📄", "Pages conservées", "#ffffff", "#cbd5e1", "#0f172a")
-        t_dups, self.val_dups = _make_stat_tile("♻️", "Doublons retirés", "#fff7ed", "#fdba74", "#c2410c")
-        t_imgs, self.val_imgs = _make_stat_tile("🖼️", "Images purgées", "#eff6ff", "#bfdbfe", "#1d4ed8")
-        t_reds, self.val_reds = _make_stat_tile("⬛", "Zones caviardées", "#f0fdf4", "#bbf7d0", "#15803d")
+        t_pages, self.val_pages = _make_stat_tile("📄", "Pages conservées", "Neutral")
+        t_dups, self.val_dups = _make_stat_tile("♻️", "Doublons retirés", "Warning")
+        t_imgs, self.val_imgs = _make_stat_tile("🖼️", "Images purgées", "Info")
+        t_reds, self.val_reds = _make_stat_tile("⬛", "Zones caviardées", "Success")
         tiles_row.addWidget(t_pages)
         tiles_row.addWidget(t_dups)
         tiles_row.addWidget(t_imgs)
@@ -198,14 +207,12 @@ class ExecutionAuditDialog(QDialog):
         root.addLayout(tiles_row)
 
         report_card = QFrame()
-        report_card.setStyleSheet(
-            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
-        )
+        report_card.setObjectName("AuditCard")
         rep_lay = QVBoxLayout(report_card)
         rep_lay.setContentsMargins(14, 10, 14, 12)
         rep_hdr = QHBoxLayout()
         lbl_rep_t = QLabel("📋 Bilan détaillé de l'audit RGPD")
-        lbl_rep_t.setStyleSheet("font-weight: 800; font-size: 13px; color: #0f172a; border: none;")
+        lbl_rep_t.setStyleSheet("font-weight: 800; font-size: 13px; border: none;")
         rep_hdr.addWidget(lbl_rep_t)
         rep_hdr.addStretch()
         self.btn_copy_top = QPushButton("📋 Copier le bilan")
@@ -217,12 +224,9 @@ class ExecutionAuditDialog(QDialog):
         rep_lay.addLayout(rep_hdr)
         self.details_view = QTextBrowser()
         self.details_view.setOpenExternalLinks(False)
+        self.details_view.setObjectName("AuditView")
         self.details_view.setHtml(
-            "<div style='color:#64748b; padding:12px;'>Le bilan s'affichera ici après le traitement.</div>"
-        )
-        self.details_view.setStyleSheet(
-            "QTextBrowser { background-color: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0;"
-            "border-radius: 8px; padding: 10px; font-size: 13px; }"
+            "<div style='padding:12px;'>Le bilan s'affichera ici après le traitement.</div>"
         )
         rep_lay.addWidget(self.details_view)
         root.addWidget(report_card, stretch=1)
@@ -234,18 +238,12 @@ class ExecutionAuditDialog(QDialog):
 
         self.btn_verify = QPushButton("👁️ Vérifier le PDF anonymisé")
         self.btn_verify.setEnabled(False)
-        self.btn_verify.setStyleSheet(
-            "QPushButton { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd;"
-            "border-radius: 8px; padding: 8px 16px; font-weight: 700; }"
-        )
+        self.btn_verify.setObjectName("InfoBtn")
         self.btn_verify.clicked.connect(self._open_viewer)
 
         self.btn_close = QPushButton("✓ Fermer")
         self.btn_close.setEnabled(False)
-        self.btn_close.setStyleSheet(
-            "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
-            "border-radius: 8px; padding: 8px 20px; font-weight: 700; }"
-        )
+        self.btn_close.setObjectName("PrimaryAction")
         self.btn_close.clicked.connect(self.accept)
 
         footer.addWidget(self.btn_copy)
@@ -263,14 +261,14 @@ class ExecutionAuditDialog(QDialog):
             base_title = STEP_TITLES[step]
             if status == "running":
                 lbl_step.setText(f"🔄  {base_title}")
-                lbl_step.setStyleSheet("font-weight: 800; font-size: 13px; color: #c2410c; background-color: #fff7ed; padding: 3px 8px; border-radius: 6px;")
+                _sty(lbl_step, "StepRun", "font-size: 13px;")
                 lbl_detail.setText(detail)
-                lbl_detail.setStyleSheet("font-size: 12px; color: #c2410c; border: none;")
+                _sty(lbl_detail, "StepDetailRun", "font-size: 12px;")
             else:
                 lbl_step.setText(f"✅  {base_title}")
-                lbl_step.setStyleSheet("font-weight: 700; font-size: 13px; color: #15803d; background: transparent; padding: 3px 8px;")
+                _sty(lbl_step, "StepDone", "font-size: 13px;")
                 lbl_detail.setText(detail)
-                lbl_detail.setStyleSheet("font-size: 12px; font-weight: 600; color: #15803d; border: none;")
+                _sty(lbl_detail, "StepDetailDone", "font-size: 12px;")
         QApplication.processEvents()
 
     def execute_inline(
@@ -286,7 +284,7 @@ class ExecutionAuditDialog(QDialog):
         self.roster_count = len(roster)
         self._set_progress_theme(completed=False)
         self.header_title.setText("⚡ Exécution du pipeline d'anonymisation RGPD...")
-        self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #c2410c;")
+        self._set_title_state("run")
         self.header_sub.setText("Traitement en cours, veuillez patienter...")
         QApplication.processEvents()
         report = process_bulletins_pdf(
@@ -340,9 +338,9 @@ class ExecutionAuditDialog(QDialog):
         self.progress_bar.setValue(100)
         for idx, (lbl_step, lbl_detail) in self._step_labels.items():
             lbl_step.setText(f"✅  {STEP_TITLES[idx]}")
-            lbl_step.setStyleSheet("font-weight: 700; font-size: 13px; color: #15803d; background: transparent; padding: 3px 8px;")
+            _sty(lbl_step, "StepDone", "font-size: 13px;")
             lbl_detail.setText("Validé")
-            lbl_detail.setStyleSheet("font-size: 12px; font-weight: 600; color: #15803d; border: none;")
+            _sty(lbl_detail, "StepDetailDone", "font-size: 12px;")
         self._populate_final_report(report)
         self.exec()
 
@@ -350,9 +348,9 @@ class ExecutionAuditDialog(QDialog):
         """Bascule au vert et affiche un bilan HTML structuré avec badges et puces."""
         self._set_progress_theme(completed=True)
         self.header_badge.setText("✅")
-        self.header_badge.setStyleSheet("font-size: 22px; background-color: #f0fdf4; border: 1px solid #86efac; border-radius: 11px;")
+        self.header_badge.setStyleSheet("font-size: 22px; border-radius: 11px;")
         self.header_title.setText("Traitement RGPD terminé avec succès")
-        self.header_title.setStyleSheet("font-size: 18px; font-weight: 800; color: #15803d;")
+        self._set_title_state("done")
         self.header_sub.setText(f"📄 Fichier généré : {display_name(report.output_file.name)}")
         self.header_sub.setToolTip(display_path(report.output_file))
 
@@ -377,13 +375,13 @@ class ExecutionAuditDialog(QDialog):
                 )
             lis = "".join(f"<li>{i}</li>" for i in items)
             blocks.append(
-                "<div style='background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                "<div style='color:#0f172a; background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
                 "<b style='color:#b91c1c;'>🔎 Contrôle final : points à vérifier avant tout partage</b>"
                 f"<ul style='margin:4px 0 0 18px; color:#7f1d1d;'>{lis}</ul></div>"
             )
         else:
             blocks.append(
-                "<div style='background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                "<div style='color:#0f172a; background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
                 "<b style='color:#15803d;'>🔎 Contrôle final : aucun reste de nom, téléphone ou e-mail détecté</b></div>"
             )
 
@@ -395,13 +393,13 @@ class ExecutionAuditDialog(QDialog):
                     f"<li><b>{html.escape(m)}</b></li>" for m in hide_names(report.missing_students)
                 )
                 blocks.append(
-                    f"<div style='background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                    f"<div style='color:#0f172a; background:#fef2f2; border-left:4px solid #dc2626; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
                     f"<b style='color:#b91c1c;'>⚠️ Élèves manquants ({len(report.matched_students)}/{self.roster_count} trouvés) :</b>"
                     f"<ul style='margin:4px 0 0 18px; color:#7f1d1d;'>{missing_items}</ul></div>"
                 )
             else:
                 blocks.append(
-                    f"<div style='background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                    f"<div style='color:#0f172a; background:#f0fdf4; border-left:4px solid #16a34a; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
                     f"<b style='color:#15803d;'>🎉 Classe complète : {len(report.matched_students)} / {self.roster_count} élèves trouvés (0 manquant)</b></div>"
                 )
 
@@ -411,7 +409,7 @@ class ExecutionAuditDialog(QDialog):
                 f"<li>{html.escape(hide_detail(d))}</li>" for d in report.student_duplicates_removed
             )
             blocks.append(
-                f"<div style='background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
+                f"<div style='color:#0f172a; background:#fff7ed; border-left:4px solid #e05a2b; padding:8px 12px; border-radius:6px; margin-bottom:10px;'>"
                 f"<b style='color:#c2410c;'>👥 Bulletins en double retirés ({len(report.student_duplicates_removed)}) :</b>"
                 f"<ul style='margin:4px 0 0 18px; color:#7c2d12;'>{dup_lis}</ul></div>"
             )
@@ -422,7 +420,7 @@ class ExecutionAuditDialog(QDialog):
 
         # Synthèse technique des opérations
         blocks.append(
-            f"<div style='background:#ffffff; border:1px solid #e2e8f0; padding:8px 12px; border-radius:6px;'>"
+            f"<div style='color:#0f172a; background:#ffffff; border:1px solid #e2e8f0; padding:8px 12px; border-radius:6px;'>"
             f"<b>📊 Synthèse technique :</b>"
             f"<ul style='margin:4px 0 0 18px; color:#334155;'>"
             f"<li>Pages initiales : <b>{report.total_pages_initial}</b> → Pages finales : <b>{report.total_pages_final}</b></li>"

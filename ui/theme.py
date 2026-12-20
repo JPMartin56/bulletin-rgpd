@@ -107,6 +107,105 @@ def tab_colors(theme: str, accent: str, selected: bool, ok: bool) -> tuple[str, 
     return mix(p.bg, p.border, 0.5), p.border, p.muted
 
 
+KINDS = {"success": "#16a34a", "info": "#2563eb", "warning": "#c2410c", "danger": "#dc2626"}
+
+
+def readable(color: str, bg: str, minimum: float = 4.5) -> str:
+    """Teinte de `color` ajustée (assombrie ou éclaircie selon le fond) pour atteindre le contraste demandé."""
+    target = "#ffffff" if luminance(bg) < 0.4 else "#000000"
+    for i in range(21):
+        cand = mix(color, target, i / 20)
+        if contrast(cand, bg) >= minimum:
+            return cand
+    return target
+
+
+def tone(p: Palette, color: str) -> tuple[str, str, str]:
+    """(fond, bordure, texte) d'une pastille teintée par `color`, adaptée au thème (claire ou sombre)."""
+    bg = mix(p.card, color, 0.22 if p.dark else 0.12)
+    return bg, mix(p.card, color, 0.5), readable(color, bg)
+
+
+def repolish(widget) -> None:
+    """Force Qt à réévaluer la feuille de style d'un widget (après changement de nom ou de propriété)."""
+    st = widget.style()
+    st.unpolish(widget)
+    st.polish(widget)
+    widget.update()
+
+
+def set_state(widget, state: str) -> None:
+    """Fixe la propriété dynamique `state` utilisée par les sélecteurs [state="..."]."""
+    widget.setProperty("state", state)
+    repolish(widget)
+
+
+def widget_rules(p: Palette, accent: str) -> str:
+    """Règles par nom d'objet : pastilles, zones de dépôt, bilan, tuiles, étape 4. Suivent le thème en direct."""
+    tones = {k: tone(p, c) for k, c in KINDS.items()}
+    tones["accent"] = tone(p, accent)
+    r: list[str] = []
+    for name, kind in (("Accent", "accent"), ("Info", "info"), ("Success", "success"), ("Danger", "danger"), ("Warning", "warning")):
+        bg, bd, _ = tones[kind]
+        r.append(f"QLabel#Badge{name} {{ background-color: {bg}; border: 1px solid {bd}; }}")
+    bg, bd, fg = tones["accent"]
+    r.append(f"QLabel#ZoneCount {{ background-color: {bg}; color: {fg}; border: 1px solid {bd}; }}")
+    wfg = readable(KINDS["warning"], p.card)
+    ofg = readable(KINDS["success"], p.card)
+    r += [
+        f"QLabel#Muted {{ color: {p.muted}; }}",
+        f"QLabel#SecWarn {{ color: {wfg}; }}",
+        f"QLabel#SecOk {{ color: {ofg}; }}",
+        f"QLabel#FeedbackOk {{ color: {ofg}; }}",
+        f"QScrollArea#PreviewScroll {{ background-color: {p.border}; border: 1px solid {p.muted}; border-radius: 8px; }}",
+    ]
+    ok = KINDS["success"]
+    sbg, sbd, _ = tones["success"]
+    for zone, rad in (("PdfDropZone", 10), ("CsvDropZone", 9)):
+        r.append(f"QFrame#{zone} {{ background-color: {p.field}; border: 2px dashed {p.border}; border-radius: {rad}px; }}")
+        r.append(f'QFrame#{zone}[state="idle"]:hover {{ background-color: {sbg}; border-color: {ok}; }}')
+        r.append(f'QFrame#{zone}[state="active"] {{ background-color: {sbg}; border: 2px dashed {ok}; }}')
+        r.append(f'QFrame#{zone}[state="loaded"] {{ background-color: {sbg}; border: 2px solid {sbd}; }}')
+    dbg, dbd, dfg = tones["danger"]
+    r.append(
+        f"QPushButton#ClearBtn {{ background-color: {p.card}; color: {p.muted}; border: 1px solid {p.border};"
+        f" border-radius: 13px; font-weight: 800; padding: 0px; }}"
+        f"QPushButton#ClearBtn:hover {{ background-color: {dbg}; color: {dfg}; border-color: {dbd}; }}"
+    )
+    ibg, ibd, ifg = tones["info"]
+    r += [
+        f"QDialog#AuditDialog {{ background-color: {p.bg}; color: {p.text}; }}",
+        f"QFrame#AuditCard {{ background-color: {p.card}; border: 1px solid {p.border}; border-radius: 12px; }}",
+        f"QTextBrowser#AuditView {{ background-color: {p.field}; color: {p.text}; border: 1px solid {p.border};"
+        f" border-radius: 8px; padding: 10px; font-size: 13px; }}",
+        f"QLabel#AuditTitleRun {{ color: {wfg}; }}",
+        f"QLabel#AuditTitleDone {{ color: {ofg}; }}",
+        f"QLabel#AuditSub {{ color: {p.muted}; }}",
+        f"QPushButton#InfoBtn {{ background-color: {ibg}; color: {ifg}; border: 1px solid {ibd};"
+        f" border-radius: 8px; padding: 8px 16px; font-weight: 700; }}",
+        f"QProgressBar#AuditBar {{ background-color: {p.card}; border: 2px solid {tones['accent'][1]}; border-radius: 8px;"
+        f" text-align: center; font-weight: 800; color: {p.text}; }}",
+        f"QProgressBar#AuditBar::chunk {{ background-color: {accent}; border-radius: 6px; }}",
+        f'QProgressBar#AuditBar[done="yes"] {{ border: 2px solid {sbd}; }}',
+        f'QProgressBar#AuditBar[done="yes"]::chunk {{ background-color: {ok}; }}',
+        f"QLabel#StepWait {{ color: {p.muted}; font-weight: 600; padding: 2px 8px; border: none; background: transparent; }}",
+        f"QLabel#StepRun {{ color: {tones['warning'][2]}; font-weight: 800; background-color: {tones['warning'][0]};"
+        f" padding: 3px 8px; border-radius: 6px; border: none; }}",
+        f"QLabel#StepDone {{ color: {tones['success'][2]}; font-weight: 700; background: transparent; padding: 3px 8px; border: none; }}",
+        f"QLabel#StepDetailWait {{ color: {p.muted}; border: none; }}",
+        f"QLabel#StepDetailRun {{ color: {tones['warning'][2]}; border: none; }}",
+        f"QLabel#StepDetailDone {{ color: {tones['success'][2]}; font-weight: 600; border: none; }}",
+        f"QLabel#TileSub {{ color: {p.muted}; }}",
+    ]
+    for name, (tbg, tbd, tfg) in (
+        ("Neutral", (p.card, p.border, p.text)), ("Warning", tones["warning"]),
+        ("Info", tones["info"]), ("Success", tones["success"]),
+    ):
+        r.append(f"QFrame#Tile{name} {{ background-color: {tbg}; border: 1px solid {tbd}; border-radius: 10px; }}")
+        r.append(f"QLabel#TileVal{name} {{ color: {tfg}; }}")
+    return "".join(r)
+
+
 def _buttons(p: Palette, accent: str, scope: str) -> str:
     on, hov = on_accent(accent), accent_hover(accent)
     return (
@@ -207,6 +306,7 @@ def main_window_stylesheet(theme: str, accent: str, size: int, check_url: str) -
         f"QPushButton#PrimaryAction {{ background-color: {accent}; color: {on}; border: none; "
         "border-radius: 9px; font-weight: 800; font-size: 15px; padding: 9px 18px; }"
         f"QPushButton#PrimaryAction:hover {{ background-color: {hov}; color: {on}; }}"
+        + widget_rules(p, accent)
     )
 
 

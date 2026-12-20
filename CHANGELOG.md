@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+### Thèmes : zones de dépôt, pastilles, bilan et Étape 4
+- Les zones de dépôt PDF/CSV, les pastilles d'icône, les tuiles et la barre de progression du bilan, le bilan HTML et le panneau d'exploitation suivent le thème et l'accent **en direct** (règles par nom d'objet dans `ui/theme.py`, plus de couleurs claires fixes).
+- Blocs du bilan lisibles en mode Sombre.
+- Reste à migrer : éditeur de zones, aide, journal, visionneuses et boîtes d'audit séparées.
+
 ### Thème conservé au redémarrage
 - Le thème visuel et la couleur d'accentuation choisis dans Préférences étaient enregistrés mais jamais relus au démarrage : corrigé.
 
