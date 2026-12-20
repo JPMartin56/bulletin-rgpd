@@ -2,6 +2,13 @@
 
 ## [Non publié]
 
+### Identité visuelle et thèmes
+- Nouveau module `ui/theme.py` : une palette unique par thème, appliquée en direct depuis Préférences à la fenêtre principale, au dialogue Préférences, aux infobulles, aux menus et aux boîtes système (messages, saisie du mot de passe, fichiers).
+- 5ᵉ thème **Papier Chaud (Sépia)**.
+- Le texte des boutons principaux s'adapte à la couleur d'accentuation (blanc, ou foncé sur ambre et émeraude) pour rester lisible.
+- Le bouton par défaut de chaque boîte prend la couleur d'accentuation.
+- Limite connue : les fenêtres du bilan, de l'éditeur de zones, de l'aide et du journal gardent encore des couleurs claires fixes (prochain lot).
+
 ### PDF protégé : mot de passe demandé dans l'interface
 - Un PDF protégé par mot de passe d'ouverture (export Pronote « Protégé ») ouvre désormais une boîte de saisie (3 essais, masquée, jamais enregistrée) avant le prétraitement et le traitement. Auparavant, seule la ligne de commande acceptait le mot de passe.
 

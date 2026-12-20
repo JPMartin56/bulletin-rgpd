@@ -1,0 +1,198 @@
+"""Thèmes de l'application : palettes, feuilles de style et application en direct.
+
+Source unique des couleurs. Le thème et l'accent se choisissent dans Préférences ; le texte des
+boutons principaux s'adapte à l'accent (blanc ou foncé) pour rester lisible, quel que soit le choix.
+"""
+
+from dataclasses import dataclass
+import re
+
+from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtWidgets import QApplication, QToolTip
+
+
+@dataclass(frozen=True)
+class Palette:
+    """Couleurs d'un thème."""
+
+    bg: str
+    card: str
+    text: str
+    muted: str
+    border: str
+    field: str
+    hover: str
+    dark: bool = False
+
+
+PALETTES: dict[str, Palette] = {
+    "Pure Daylight (Clair)": Palette("#f1f5f9", "#ffffff", "#0f172a", "#64748b", "#cbd5e1", "#f8fafc", "#fff7ed"),
+    "Ardoise Douce (Soft Slate)": Palette("#e2e8f0", "#f8fafc", "#0f172a", "#475569", "#cbd5e1", "#ffffff", "#f1f5f9"),
+    "Papier Chaud (Sépia)": Palette("#f5efe3", "#fffaf0", "#3b2f23", "#7a6a58", "#d9ccb4", "#fffdf7", "#f3e6cc"),
+    "Contraste Élevé": Palette("#ffffff", "#ffffff", "#000000", "#1f2937", "#111827", "#ffffff", "#f3f4f6"),
+    "Mode Sombre (Dark)": Palette("#0f172a", "#1e293b", "#f8fafc", "#94a3b8", "#334155", "#0f172a", "#334155", True),
+}
+THEME_NAMES = list(PALETTES)
+DEFAULT_THEME = THEME_NAMES[0]
+DEFAULT_ACCENT = "#e05a2b"
+
+
+def get_palette(theme: str) -> Palette:
+    """Palette du thème, ou du thème clair si le nom est inconnu."""
+    return PALETTES.get(theme, PALETTES[DEFAULT_THEME])
+
+
+def _accent(accent: str) -> str:
+    return accent if re.fullmatch(r"#[0-9a-fA-F]{6}", accent or "") else DEFAULT_ACCENT
+
+
+def _rgb(h: str) -> tuple[int, int, int]:
+    h = h.lstrip("#")
+    return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+
+
+def luminance(h: str) -> float:
+    """Luminance relative WCAG."""
+    def chan(v: int) -> float:
+        c = v / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    r, g, b = (chan(v) for v in _rgb(h))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast(a: str, b: str) -> float:
+    """Rapport de contraste WCAG entre deux couleurs (1 à 21)."""
+    hi, lo = sorted((luminance(a), luminance(b)), reverse=True)
+    return (hi + 0.05) / (lo + 0.05)
+
+
+def mix(a: str, b: str, t: float) -> str:
+    """Mélange a vers b (t de 0 à 1)."""
+    ra, rb = _rgb(a), _rgb(b)
+    return "#%02x%02x%02x" % tuple(round(x + (y - x) * t) for x, y in zip(ra, rb))
+
+
+def on_accent(accent: str) -> str:
+    """Couleur de texte lisible sur l'accent : blanc, sauf accent trop clair (ambre, émeraude)."""
+    accent = _accent(accent)
+    return "#ffffff" if contrast(accent, "#ffffff") >= 3.0 else "#0f172a"
+
+
+def accent_hover(accent: str) -> str:
+    """Accent légèrement assombri pour le survol."""
+    return mix(_accent(accent), "#000000", 0.18)
+
+
+def _buttons(p: Palette, accent: str, scope: str) -> str:
+    on, hov = on_accent(accent), accent_hover(accent)
+    return (
+        f"{scope} QPushButton {{ background-color: {p.card}; color: {p.text}; border: 1px solid {p.border};"
+        f" border-radius: 8px; padding: 7px 18px; font-weight: 600; min-width: 64px; }}"
+        f"{scope} QPushButton:hover {{ background-color: {p.hover}; border-color: {accent}; }}"
+        f"{scope} QPushButton:default {{ background-color: {accent}; color: {on}; border: none; font-weight: 800; }}"
+        f"{scope} QPushButton:default:hover {{ background-color: {hov}; }}"
+        f"{scope} QPushButton:disabled {{ color: {p.muted}; }}"
+    )
+
+
+def _fields(p: Palette, accent: str, scope: str) -> str:
+    on = on_accent(accent)
+    return (
+        f"{scope} QLineEdit, {scope} QPlainTextEdit, {scope} QTextEdit, {scope} QComboBox, {scope} QSpinBox"
+        f" {{ background-color: {p.field}; color: {p.text}; border: 1px solid {p.border}; border-radius: 8px;"
+        f" padding: 6px 8px; selection-background-color: {accent}; selection-color: {on}; }}"
+        f"{scope} QLineEdit:focus, {scope} QPlainTextEdit:focus, {scope} QComboBox:focus, {scope} QSpinBox:focus"
+        f" {{ border: 1.5px solid {accent}; }}"
+        f"{scope} QComboBox QAbstractItemView {{ background-color: {p.card}; color: {p.text};"
+        f" selection-background-color: {accent}; selection-color: {on}; border: 1px solid {p.border}; }}"
+    )
+
+
+def _scrollbars(p: Palette) -> str:
+    return (
+        f"QScrollBar:vertical {{ background: {p.bg}; width: 10px; border-radius: 5px; margin: 2px; }}"
+        f"QScrollBar::handle:vertical {{ background: {p.border}; min-height: 24px; border-radius: 5px; }}"
+        f"QScrollBar::handle:vertical:hover {{ background: {p.muted}; }}"
+        "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }"
+        f"QScrollBar:horizontal {{ background: {p.bg}; height: 10px; border-radius: 5px; margin: 2px; }}"
+        f"QScrollBar::handle:horizontal {{ background: {p.border}; min-width: 24px; border-radius: 5px; }}"
+        f"QScrollBar::handle:horizontal:hover {{ background: {p.muted}; }}"
+        "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; }"
+    )
+
+
+def build_app_stylesheet(theme: str, accent: str, size: int = 14) -> str:
+    """Feuille de style globale : infobulles, menus et boîtes système (messages, saisie, fichiers)."""
+    p, accent = get_palette(theme), _accent(accent)
+    kinds = ("QMessageBox", "QInputDialog", "QFileDialog")
+    out = [
+        f"QToolTip {{ background-color: {p.card}; color: {p.text}; border: 2px solid {accent};"
+        f" border-radius: 10px; padding: 10px 14px; font-size: {size}px; }}",
+        f"QMenu {{ background-color: {p.card}; color: {p.text}; border: 1px solid {p.border}; padding: 4px; }}"
+        f"QMenu::item {{ padding: 6px 18px; border-radius: 6px; }}"
+        f"QMenu::item:selected {{ background-color: {accent}; color: {on_accent(accent)}; }}",
+        ", ".join(kinds) + f" {{ background-color: {p.bg}; color: {p.text}; }}",
+    ]
+    for k in kinds:
+        out.append(f"{k} QLabel {{ color: {p.text}; background: transparent; }}")
+        out.append(_buttons(p, accent, k))
+        out.append(_fields(p, accent, k))
+    out.append(f"QFileDialog QListView, QFileDialog QTreeView {{ background-color: {p.card}; color: {p.text}; }}")
+    return "".join(out)
+
+
+def dialog_stylesheet(theme: str, accent: str) -> str:
+    """Feuille de style du dialogue Préférences (fond, onglets, champs, boutons)."""
+    p, accent = get_palette(theme), _accent(accent)
+    return (
+        f"QDialog {{ background-color: {p.bg}; color: {p.text}; font-size: 14px; }}"
+        f"QLabel {{ color: {p.text}; background: transparent; }}"
+        f"QCheckBox {{ color: {p.text}; }}"
+        f"QTabWidget::pane {{ background-color: {p.card}; border: 1px solid {p.border}; border-radius: 10px; }}"
+        f"QTabBar::tab {{ background-color: {p.field}; color: {p.muted}; padding: 10px 20px;"
+        f" border: 1px solid {p.border}; border-bottom: none; border-top-left-radius: 8px;"
+        f" border-top-right-radius: 8px; margin-right: 6px; font-size: 14px; font-weight: 700; }}"
+        f"QTabBar::tab:selected {{ background-color: {p.card}; color: {accent}; border-bottom: 3px solid {accent}; }}"
+        + _fields(p, accent, "QDialog") + _buttons(p, accent, "QDialog")
+    )
+
+
+def main_window_stylesheet(theme: str, accent: str, size: int, check_url: str) -> str:
+    """Feuille de style de la fenêtre principale."""
+    p, accent = get_palette(theme), _accent(accent)
+    on, hov = on_accent(accent), accent_hover(accent)
+    return (
+        f"QMainWindow, QWidget#CentralRoot {{ background-color: {p.bg}; color: {p.text}; font-size: {size}px; }}"
+        f"QLabel, QCheckBox, QLineEdit, QPlainTextEdit {{ font-size: {size}px; color: {p.text}; }}"
+        f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: {p.card}; border: 1px solid {p.border}; border-radius: 12px; }}"
+        f"QFrame#VerCapsule {{ background-color: {p.card}; border: 1px solid {p.border}; border-radius: 10px; }}"
+        "QFrame#VerCapsuleUpdate { background-color: #f3e8ff; border: 2px solid #7c3aed; border-radius: 10px; }"
+        "QFrame#VerCapsuleUpdate:hover { background-color: #e9d5ff; }"
+        f"QLineEdit, QPlainTextEdit {{ background-color: {p.field}; color: {p.text}; "
+        f"border: 1px solid {p.border}; border-radius: 7px; padding: 5px 8px; }}"
+        f"QLineEdit:focus, QPlainTextEdit:focus {{ background-color: {p.card}; border: 1px solid {accent}; }}"
+        "QCheckBox { spacing: 8px; background: transparent; }"
+        f"QCheckBox::indicator {{ width: 17px; height: 17px; border-radius: 4px; border: 2px solid {p.muted}; background-color: {p.card}; }}"
+        f"QCheckBox::indicator:hover {{ border-color: {accent}; }}"
+        f"QCheckBox::indicator:checked {{ background-color: {accent}; border-color: {accent}; image: url({check_url}); }}"
+        + _scrollbars(p) +
+        f"QPushButton {{ background-color: {p.card}; color: {p.text}; border: 1px solid {p.border}; "
+        "border-radius: 8px; padding: 6px 13px; font-weight: 600; }"
+        f"QPushButton:hover {{ background-color: {p.hover}; border-color: {accent}; }}"
+        "QPushButton#IconBtn { font-size: 16px; padding: 6px 12px; border-radius: 9px; }"
+        f"QPushButton#PrimaryAction {{ background-color: {accent}; color: {on}; border: none; "
+        "border-radius: 9px; font-weight: 800; font-size: 15px; padding: 9px 18px; }"
+        f"QPushButton#PrimaryAction:hover {{ background-color: {hov}; color: {on}; }}"
+    )
+
+
+def apply_theme(theme: str, accent: str, size: int = 14) -> None:
+    """Applique le thème à toute l'application (infobulles, menus, boîtes système) en direct."""
+    p, accent = get_palette(theme), _accent(accent)
+    pal = QToolTip.palette()
+    pal.setColor(QPalette.ColorRole.ToolTipBase, QColor(p.card))
+    pal.setColor(QPalette.ColorRole.ToolTipText, QColor(p.text))
+    QToolTip.setPalette(pal)
+    app = QApplication.instance()
+    if isinstance(app, QApplication):
+        app.setStyleSheet(build_app_stylesheet(theme, accent, size))

@@ -43,7 +43,8 @@ from ui.missing_files_dialog import MissingFilesDialog
 from ui.settings_dialog import SettingsDialog
 from ui.coffee_easter_egg import BugReportDialog, ChristmasCoffeeDialog
 from ui.template_editor import TemplateEditorDialog
-from ui.tooltips import apply_global_tooltip_theme, fmt_tip
+from ui.theme import apply_theme, main_window_stylesheet
+from ui.tooltips import fmt_tip
 from core.privacy import display_name, set_discreet
 
 # Méthode _fmt_tip
@@ -696,49 +697,13 @@ class MainWindow(QMainWindow):
         sz = self.settings.ui_font_size
         th = getattr(self.settings, "ui_theme", "Pure Daylight (Clair)")
         acc = getattr(self.settings, "accent_color", "#e05a2b")
-        palettes = {
-            "Pure Daylight (Clair)": ("#f1f5f9", "#ffffff", "#0f172a", "#e2e8f0", "#f8fafc"),
-            "Ardoise Douce (Soft Slate)": ("#e2e8f0", "#f8fafc", "#0f172a", "#cbd5e1", "#ffffff"),
-            "Contraste Élevé": ("#ffffff", "#ffffff", "#000000", "#64748b", "#f8fafc"),
-            "Mode Sombre (Dark)": ("#0f172a", "#1e293b", "#f8fafc", "#334155", "#0f172a"),
-        }
-        bg_root, bg_card, fg_txt, bd_col, bg_inp = palettes.get(th, palettes["Pure Daylight (Clair)"])
         if hasattr(self, "steps_tabs") and hasattr(self.steps_tabs.tabBar(), "accent_color"):
             self.steps_tabs.tabBar().accent_color = acc
             self.steps_tabs.tabBar().update()
         check_png = ensure_check_mark_png(get_config_file_path().parent / 'check_white.png')
         check_url = check_png.as_posix()
-        apply_global_tooltip_theme(acc, sz)
-        self.setStyleSheet(
-            f"QMainWindow, QWidget#CentralRoot {{ background-color: {bg_root}; color: {fg_txt}; font-size: {sz}px; }}"
-            f"QLabel, QCheckBox, QLineEdit, QPlainTextEdit {{ font-size: {sz}px; color: {fg_txt}; }}"
-            f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: {bg_card}; border: 1px solid {bd_col}; border-radius: 12px; }}"
-            "QFrame#VerCapsule { background-color: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; }"
-            "QFrame#VerCapsuleUpdate { background-color: #f3e8ff; border: 2px solid #7c3aed; border-radius: 10px; }"
-            "QFrame#VerCapsuleUpdate:hover { background-color: #e9d5ff; }"
-            "QLineEdit, QPlainTextEdit { background-color: #f8fafc; color: #0f172a; "
-            "border: 1px solid #cbd5e1; border-radius: 7px; padding: 5px 8px; }"
-            "QLineEdit:focus, QPlainTextEdit:focus { background-color: " + bg_card + "; border: 1px solid " + acc + "; }"
-            "QCheckBox { spacing: 8px; background: transparent; }"
-            "QCheckBox::indicator { width: 17px; height: 17px; border-radius: 4px; "
-            "border: 2px solid #94a3b8; background-color: #ffffff; }"
-            "QCheckBox::indicator:hover { border-color: " + acc + "; }"
-            "QCheckBox::indicator:checked { background-color: " + acc + "; border-color: " + acc + "; image: url(" + check_url + "); }"
-            "QScrollBar:vertical { background: #f1f5f9; width: 10px; border-radius: 5px; margin: 2px; }"
-            "QScrollBar::handle:vertical { background: #cbd5e1; min-height: 24px; border-radius: 5px; }"
-            "QScrollBar::handle:vertical:hover { background: #94a3b8; }"
-            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0px; }"
-            "QScrollBar:horizontal { background: #f1f5f9; height: 10px; border-radius: 5px; margin: 2px; }"
-            "QScrollBar::handle:horizontal { background: #cbd5e1; min-width: 24px; border-radius: 5px; }"
-            "QScrollBar::add-line:horizontal, QScrollBar::sub-line:horizontal { width: 0px; }"
-            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; "
-            "border-radius: 8px; padding: 6px 13px; font-weight: 600; }"
-            "QPushButton:hover { background-color: #fff7ed; border-color: #fdba74; color: #0f172a; }"
-            "QPushButton#IconBtn { font-size: 16px; padding: 6px 12px; border-radius: 9px; }"
-            "QPushButton#PrimaryAction { background-color: " + acc + "; color: #ffffff; border: none; "
-            "border-radius: 9px; font-weight: 800; font-size: 15px; padding: 9px 18px; }"
-            "QPushButton#PrimaryAction:hover { background-color: #c2410c; color: #ffffff; }"
-        )
+        apply_theme(th, acc, sz)
+        self.setStyleSheet(main_window_stylesheet(th, acc, sz, check_url))
 
     # Méthode _load_settings_into_ui
     def _load_settings_into_ui(self) -> None:

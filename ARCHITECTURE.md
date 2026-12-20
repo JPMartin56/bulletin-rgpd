@@ -25,6 +25,7 @@ bulletin-rgpd/
 │   ├── dialogs.py               # Boîtes de dialogue À propos (compteur LOC) et Guide rapide HTML
 │   ├── coffee_easter_egg.py     # Clin d'œil collègues (sélecteur 3 mini-jeux) & signalement bug
 │   ├── mini_games_extra.py      # Mini-jeux vectoriels Pong Salle des Profs & Casse-Briques RGPD
+│   ├── theme.py                 # Palettes des 5 thèmes, accent adaptatif, feuilles de style, application en direct
 │   ├── tooltips.py              # Formateur unifié d'infobulles blanches (compatible KDE/X11)
 │   ├── audit_viewer.py          # Visionneuse de rapport d'audit détaillé
 │   ├── log_dialog.py            # Console de consultation et purge du journal système

@@ -9,14 +9,9 @@ from PyQt6.QtWidgets import (
 
 from config import APP_VERSION, AppSettings, get_config_file_path
 from ui.icon import build_app_icon
+from ui.theme import THEME_NAMES as THEMES_LIST, dialog_stylesheet, on_accent
 from ui.tooltips import fmt_tip
 
-THEMES_LIST = [
-    "Pure Daylight (Clair)",
-    "Ardoise Douce (Soft Slate)",
-    "Contraste Élevé",
-    "Mode Sombre (Dark)",
-]
 
 ACCENT_OPTIONS = [
     ("Terracotta (#e05a2b)", "#e05a2b"),
@@ -37,15 +32,7 @@ class SettingsDialog(QDialog):
         self.setWindowIcon(build_app_icon())
         self.setMinimumSize(680, 480)
         accent = getattr(self.settings, "accent_color", "#e05a2b")
-        self.setStyleSheet(
-            f"QDialog {{ background-color: #f1f5f9; color: #0f172a; font-size: 14px; }}"
-            f"QTabWidget::pane {{ background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; }}"
-            f"QTabBar::tab {{ background-color: #f8fafc; color: #475569; padding: 10px 20px;"
-            f"border: 1px solid #e2e8f0; border-bottom: none; border-top-left-radius: 8px;"
-            f"border-top-right-radius: 8px; margin-right: 6px; font-size: 14px; font-weight: 700; }}"
-            f"QTabBar::tab:selected {{ background-color: #ffffff; color: {accent};"
-            f"border-bottom: 3px solid {accent}; }}"
-        )
+        self.setStyleSheet(dialog_stylesheet(getattr(self.settings, "ui_theme", THEMES_LIST[0]), accent))
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -69,7 +56,7 @@ class SettingsDialog(QDialog):
         title_col = QVBoxLayout()
         title_col.setSpacing(2)
         title = QLabel("Paramètres d'Apparence, Thèmes & Mots-clés RGPD")
-        title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
+        title.setStyleSheet("font-size: 18px; font-weight: 800;")
         sub = QLabel(f"Paramètres enregistrés automatiquement dans {get_config_file_path()}")
         sub.setStyleSheet("font-size: 12px; color: #64748b;")
         title_col.addWidget(title)
@@ -139,7 +126,7 @@ class SettingsDialog(QDialog):
         kw_layout.setContentsMargins(18, 16, 18, 16)
         kw_layout.setSpacing(8)
         lbl_kw = QLabel("🔑 Mots-clés génériques déclenchant le caviardage de ligne (1 par ligne) :")
-        lbl_kw.setStyleSheet("font-weight: 700; color: #0f172a;")
+        lbl_kw.setStyleSheet("font-weight: 700;")
         kw_layout.addWidget(lbl_kw)
         self.edit_keywords = QPlainTextEdit()
         self.edit_keywords.setPlainText("\n".join(self.settings.school_keywords))
@@ -153,17 +140,13 @@ class SettingsDialog(QDialog):
         footer.addStretch()
         btn_cancel = QPushButton("✕ Annuler")
         btn_cancel.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_cancel.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
-            "border-radius: 8px; padding: 8px 16px; font-weight: 600; }"
-        )
         btn_cancel.clicked.connect(self.reject)
 
         accent = getattr(self.settings, "accent_color", "#e05a2b")
         btn_apply = QPushButton("💾 Appliquer")
         btn_apply.setCursor(Qt.CursorShape.PointingHandCursor)
         btn_apply.setStyleSheet(
-            f"QPushButton {{ background-color: {accent}; color: #ffffff; border: none;"
+            f"QPushButton {{ background-color: {accent}; color: {on_accent(accent)}; border: none;"
             "border-radius: 8px; padding: 8px 18px; font-weight: 700; }"
         )
         btn_apply.setToolTip(fmt_tip("💾 Enregistrer et appliquer", "Sauvegarde vos préférences et met à jour immédiatement l'interface."))
