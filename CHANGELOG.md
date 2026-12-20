@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Taille de police : flèches rétablies
+- Les boutons ▲▼ du champ numérique (Préférences) avaient disparu avec les thèmes ; ils sont redessinés à la couleur du thème, avec survol à la couleur d'accent.
+
 ### Titres des étapes plus lisibles
 - Les titres des onglets d'étape passent de 13 px à la taille de police des préférences + 1 px (16 px par défaut) et suivent ce réglage.
 

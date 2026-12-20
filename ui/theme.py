@@ -7,7 +7,11 @@ boutons principaux s'adapte à l'accent (blanc ou foncé) pour rester lisible, q
 from dataclasses import dataclass
 import re
 
-from PyQt6.QtGui import QColor, QPalette
+import tempfile
+from pathlib import Path
+
+from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtGui import QColor, QImage, QPainter, QPalette, QPolygonF
 from PyQt6.QtWidgets import QApplication, QToolTip
 
 
@@ -226,7 +230,7 @@ def _buttons(p: Palette, accent: str, scope: str) -> str:
     )
 
 
-def _fields(p: Palette, accent: str, scope: str) -> str:
+def _fields_base(p: Palette, accent: str, scope: str) -> str:
     on = on_accent(accent)
     return (
         f"{scope} QLineEdit, {scope} QPlainTextEdit, {scope} QTextEdit, {scope} QComboBox, {scope} QSpinBox"
@@ -237,6 +241,44 @@ def _fields(p: Palette, accent: str, scope: str) -> str:
         f"{scope} QComboBox QAbstractItemView {{ background-color: {p.card}; color: {p.text};"
         f" selection-background-color: {accent}; selection-color: {on}; border: 1px solid {p.border}; }}"
     )
+
+
+def arrow_png(color: str, up: bool) -> str:
+    """Petite flèche pleine (PNG) de la couleur demandée ; générée une fois dans le dossier temporaire."""
+    d = Path(tempfile.gettempdir()) / "bulletin-rgpd-theme"
+    d.mkdir(exist_ok=True)
+    f = d / f"arrow_{'up' if up else 'down'}_{color.lstrip('#')}.png"
+    if not f.exists():
+        img = QImage(20, 20, QImage.Format.Format_ARGB32)
+        img.fill(Qt.GlobalColor.transparent)
+        qp = QPainter(img)
+        qp.setRenderHint(QPainter.RenderHint.Antialiasing)
+        qp.setPen(Qt.PenStyle.NoPen)
+        qp.setBrush(QColor(color))
+        pts = [(4, 13), (16, 13), (10, 6)] if up else [(4, 7), (16, 7), (10, 14)]
+        qp.drawPolygon(QPolygonF([QPointF(x, y) for x, y in pts]))
+        qp.end()
+        img.save(str(f))
+    return f.as_posix()
+
+
+def _spin(p: Palette, accent: str, scope: str) -> str:
+    """Boutons ▲▼ des champs numériques : Qt les masque dès qu'on style le cadre, on les redessine."""
+    s = f"{scope} QSpinBox"
+    up, down = arrow_png(p.text, True), arrow_png(p.text, False)
+    base = f"subcontrol-origin: border; width: 24px; background-color: {p.card}; border-left: 1px solid {p.border};"
+    return (
+        f"{s} {{ padding-right: 28px; }}"
+        f"{s}::up-button {{ {base} subcontrol-position: top right; border-top-right-radius: 7px; border-bottom: 1px solid {p.border}; }}"
+        f"{s}::down-button {{ {base} subcontrol-position: bottom right; border-bottom-right-radius: 7px; }}"
+        f"{s}::up-button:hover, {s}::down-button:hover {{ background-color: {accent}; }}"
+        f"{s}::up-arrow {{ image: url({up}); width: 12px; height: 12px; }}"
+        f"{s}::down-arrow {{ image: url({down}); width: 12px; height: 12px; }}"
+    )
+
+
+def _fields(p: Palette, accent: str, scope: str) -> str:
+    return _fields_base(p, accent, scope) + _spin(p, accent, scope)
 
 
 def _scrollbars(p: Palette) -> str:
