@@ -2,6 +2,11 @@
 
 ## [Non publié]
 
+### Thèmes : fenêtres secondaires
+- Aide, À propos, journal, visionneuses d'audit, éditeur de zones, bilan séparé, progression et boîte « fichiers manquants » suivent le thème et l'accent (fond, cartes, champs, boutons, étiquettes, schéma animé). Le HTML du guide rapide adapte ses couleurs au thème.
+- Suppression de deux définitions de `HelpDialog` en double (code mort) dans `ui/dialogs.py`.
+- Restent hors thème : mini-jeux et boîte « Signaler un bug ».
+
 ### Thèmes : zones de dépôt, pastilles, bilan et Étape 4
 - Les zones de dépôt PDF/CSV, les pastilles d'icône, les tuiles et la barre de progression du bilan, le bilan HTML et le panneau d'exploitation suivent le thème et l'accent **en direct** (règles par nom d'objet dans `ui/theme.py`, plus de couleurs claires fixes).
 - Blocs du bilan lisibles en mode Sombre.

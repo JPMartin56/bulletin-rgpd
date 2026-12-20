@@ -35,7 +35,7 @@ class ProgressExecutionDialog(QDialog):
         self.setWindowIcon(build_app_icon())
         self.setMinimumWidth(680)
         self.setModal(True)
-        self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
+        self.setObjectName("TDlg")
         self._step_labels: dict[int, tuple[QLabel, QLabel]] = {}
         self._build_ui()
 
@@ -46,24 +46,18 @@ class ProgressExecutionDialog(QDialog):
         root.setSpacing(14)
 
         title = QLabel("⚡ Exécution du pipeline d'anonymisation RGPD")
-        title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
+        title.setStyleSheet("font-size: 18px; font-weight: 800;")
         root.addWidget(title)
 
         self.progress_bar = QProgressBar()
         self.progress_bar.setRange(0, 100)
         self.progress_bar.setValue(0)
         self.progress_bar.setMinimumHeight(24)
-        self.progress_bar.setStyleSheet(
-            "QProgressBar { background-color: #ffffff; border: 1px solid #cbd5e1; "
-            "border-radius: 8px; text-align: center; font-weight: 700; color: #0f172a; }"
-            "QProgressBar::chunk { background-color: #e05a2b; border-radius: 7px; }"
-        )
+        self.progress_bar.setObjectName("PrimaryAction")
         root.addWidget(self.progress_bar)
 
         card = QFrame()
-        card.setStyleSheet(
-            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
-        )
+        card.setObjectName("TCard")
         card_lay = QVBoxLayout(card)
         card_lay.setContentsMargins(16, 14, 16, 14)
         card_lay.setSpacing(10)
@@ -71,9 +65,11 @@ class ProgressExecutionDialog(QDialog):
         for idx, label_txt in STEP_TITLES.items():
             row = QHBoxLayout()
             lbl_step = QLabel(f"⏳  {label_txt}")
-            lbl_step.setStyleSheet("font-weight: 600; color: #475569; border: none;")
+            lbl_step.setObjectName("Muted")
+            lbl_step.setStyleSheet("font-weight: 600; border: none;")
             lbl_detail = QLabel("En attente")
-            lbl_detail.setStyleSheet("font-size: 12px; color: #94a3b8; border: none;")
+            lbl_detail.setObjectName("Muted")
+            lbl_detail.setStyleSheet("font-size: 12px; border: none;")
             row.addWidget(lbl_step, stretch=1)
             row.addWidget(lbl_detail)
             card_lay.addLayout(row)
@@ -90,14 +86,18 @@ class ProgressExecutionDialog(QDialog):
             base_title = STEP_TITLES[step]
             if status == "running":
                 lbl_step.setText(f"🔄  {base_title}")
-                lbl_step.setStyleSheet("font-weight: 700; color: #c2410c; border: none;")
+                lbl_step.setObjectName("SecWarn")
+                lbl_step.setStyleSheet("font-weight: 700; border: none;")
                 lbl_detail.setText(detail)
-                lbl_detail.setStyleSheet("font-size: 12px; color: #c2410c; border: none;")
+                lbl_detail.setObjectName("SecWarn")
+                lbl_detail.setStyleSheet("font-size: 12px; border: none;")
             else:
                 lbl_step.setText(f"✅  {base_title}")
-                lbl_step.setStyleSheet("font-weight: 700; color: #15803d; border: none;")
+                lbl_step.setObjectName("SecOk")
+                lbl_step.setStyleSheet("font-weight: 700; border: none;")
                 lbl_detail.setText(detail)
-                lbl_detail.setStyleSheet("font-size: 12px; font-weight: 600; color: #15803d; border: none;")
+                lbl_detail.setObjectName("SecOk")
+                lbl_detail.setStyleSheet("font-size: 12px; font-weight: 600; border: none;")
         QApplication.processEvents()
 
     def run_pipeline(

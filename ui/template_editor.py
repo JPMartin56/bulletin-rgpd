@@ -294,7 +294,7 @@ class TemplateEditorDialog(QDialog):
         self.setWindowTitle(f"Gabarit visuel RGPD — {display_name(pdf_path.name)} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.resize(1040, 860)
-        self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
+        self.setObjectName("TDlg")
         self._build_ui()
         self.canvas.shapes = [dict(s) for s in initial_shapes]
         self._render_current_page()
@@ -324,11 +324,7 @@ class TemplateEditorDialog(QDialog):
             btn.setToolTip(tip)
             if tid == "rect":
                 btn.setChecked(True)
-            btn.setStyleSheet(
-                "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
-                "border-radius: 7px; padding: 6px 11px; font-weight: 600; }"
-                "QPushButton:checked { background-color: #fff7ed; color: #c2410c; border: 2px solid #e05a2b; }"
-            )
+            btn.setObjectName("ToolBtn")
             btn.clicked.connect(lambda _chk, t=tid: self.canvas.set_tool(t))
             self.tool_group.addButton(btn)
             tools_row.addWidget(btn)
@@ -357,9 +353,7 @@ class TemplateEditorDialog(QDialog):
         scroll = QScrollArea()
         scroll.setWidgetResizable(False)
         scroll.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        scroll.setStyleSheet(
-            "QScrollArea { background-color: #cbd5e1; border: 1px solid #94a3b8; border-radius: 10px; }"
-        )
+        scroll.setObjectName("PreviewScroll")
         self.canvas = PageCanvas()
         scroll.setWidget(self.canvas)
         root.addWidget(scroll, stretch=1)
@@ -373,11 +367,7 @@ class TemplateEditorDialog(QDialog):
         btn_cancel.clicked.connect(self.reject)
 
         btn_ok = QPushButton("✓ Appliquer ces formes à tout le PDF")
-        btn_ok.setStyleSheet(
-            "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
-            "border-radius: 8px; padding: 8px 18px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #c2410c; }"
-        )
+        btn_ok.setObjectName("PrimaryAction")
         btn_ok.clicked.connect(self.accept)
 
         footer.addWidget(btn_undo)

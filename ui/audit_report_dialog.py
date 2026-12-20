@@ -24,20 +24,21 @@ from core.privacy import display_name, display_path, hide_detail, hide_names
 def _make_stat_tile(icon: str, value: str, label: str, bg: str, border: str, fg: str) -> QFrame:
     """Crée une petite tuile statistique pastel (fidèle au studio)."""
     tile = QFrame()
-    tile.setStyleSheet(
-        f"QFrame {{ background-color: {bg}; border: 1px solid {border}; border-radius: 10px; }}"
-    )
+    kind = {"#ffffff": "Neutral", "#fff7ed": "Warning", "#eff6ff": "Info", "#f0fdf4": "Success", "#fef2f2": "Danger"}.get(str(bg).lower(), "Neutral")
+    tile.setObjectName(f"Tile{kind}")
     lay = QVBoxLayout(tile)
     lay.setContentsMargins(12, 10, 12, 10)
     lay.setSpacing(2)
 
     top = QLabel(f"{icon}  {value}")
     top.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    top.setStyleSheet(f"font-size: 18px; font-weight: 800; color: {fg}; background: transparent; border: none;")
+    top.setObjectName(f"TileVal{kind}")
+    top.setStyleSheet("font-size: 18px; font-weight: 800; background: transparent; border: none;")
 
     sub = QLabel(label)
     sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
-    sub.setStyleSheet("font-size: 12px; font-weight: 600; color: #475569; background: transparent; border: none;")
+    sub.setObjectName("TileSub")
+    sub.setStyleSheet("font-size: 12px; font-weight: 600; background: transparent; border: none;")
 
     lay.addWidget(top)
     lay.addWidget(sub)
@@ -58,7 +59,7 @@ class AuditReportDialog(QDialog):
         self.setWindowTitle(f"Rapport d'audit RGPD — {display_name(report.output_file.name)} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.setMinimumSize(760, 520)
-        self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
+        self.setObjectName("TDlg")
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -78,9 +79,10 @@ class AuditReportDialog(QDialog):
         col = QVBoxLayout()
         col.setSpacing(2)
         title = QLabel("✅ Traitement RGPD terminé avec succès")
-        title.setStyleSheet("font-size: 19px; font-weight: 800; color: #0f172a;")
+        title.setStyleSheet("font-size: 19px; font-weight: 800;")
         sub = QLabel(f"📄 Fichier généré : {display_path(self.report.output_file)}")
-        sub.setStyleSheet("font-size: 13px; color: #475569;")
+        sub.setObjectName("Muted")
+        sub.setStyleSheet("font-size: 13px;")
         col.addWidget(title)
         col.addWidget(sub)
         header.addLayout(col)
@@ -135,9 +137,7 @@ class AuditReportDialog(QDialog):
 
         # Carte centrale : bilan détaillé et contrôle d'effectif de classe
         card = QFrame()
-        card.setStyleSheet(
-            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
-        )
+        card.setObjectName("TCard")
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(16, 14, 16, 14)
         card_layout.setSpacing(10)
@@ -146,10 +146,7 @@ class AuditReportDialog(QDialog):
         details = QPlainTextEdit()
         details.setReadOnly(True)
         details.setPlainText(self.summary_text)
-        details.setStyleSheet(
-            "QPlainTextEdit { background-color: #f8fafc; color: #0f172a; border: 1px solid #e2e8f0;"
-            "border-radius: 8px; padding: 10px; font-size: 14px; }"
-        )
+        details.setStyleSheet("QPlainTextEdit { font-size: 14px; }")
         card_layout.addWidget(details)
         root.addWidget(card, stretch=1)
 
@@ -157,29 +154,17 @@ class AuditReportDialog(QDialog):
         footer = QHBoxLayout()
         btn_copy = QPushButton("📋 Copier le bilan")
         btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_copy.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
-            "border-radius: 8px; padding: 8px 14px; font-weight: 600; }"
-            "QPushButton:hover { background-color: #f8fafc; }"
-        )
+
         btn_copy.clicked.connect(self._copy_report)
 
         btn_verify = QPushButton("👁️ Vérifier le PDF anonymisé")
         btn_verify.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_verify.setStyleSheet(
-            "QPushButton { background-color: #eff6ff; color: #1d4ed8; border: 1px solid #93c5fd;"
-            "border-radius: 8px; padding: 8px 16px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #dbeafe; }"
-        )
+        btn_verify.setObjectName("InfoBtn")
         btn_verify.clicked.connect(self._open_viewer)
 
         btn_close = QPushButton("✓ Fermer")
         btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_close.setStyleSheet(
-            "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
-            "border-radius: 8px; padding: 8px 20px; font-weight: 700; }"
-            "QPushButton:hover { background-color: #c2410c; }"
-        )
+        btn_close.setObjectName("PrimaryAction")
         btn_close.clicked.connect(self.accept)
 
         footer.addWidget(btn_copy)

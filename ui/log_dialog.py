@@ -29,7 +29,7 @@ class SystemLogDialog(QDialog):
         self.setWindowTitle(f"Journal système — {self.log_path.name} ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.setMinimumSize(780, 480)
-        self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
+        self.setObjectName("TDlg")
         self._build_ui()
         self.refresh_log()
 
@@ -51,7 +51,7 @@ class SystemLogDialog(QDialog):
         col = QVBoxLayout()
         col.setSpacing(2)
         title = QLabel(f"📋 Journal système — {self.log_path.name}")
-        title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
+        title.setStyleSheet("font-size: 18px; font-weight: 800;")
         self.status_lbl = QLabel()
         self.status_lbl.setStyleSheet("font-size: 13px; font-weight: 600;")
         col.addWidget(title)
@@ -61,9 +61,7 @@ class SystemLogDialog(QDialog):
 
         # Carte blanche contenant la vue numérotée du journal
         card = QFrame()
-        card.setStyleSheet(
-            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
-        )
+        card.setObjectName("TCard")
         card_layout = QVBoxLayout(card)
         card_layout.setContentsMargins(14, 14, 14, 14)
 
@@ -76,29 +74,17 @@ class SystemLogDialog(QDialog):
         footer = QHBoxLayout()
         btn_clear = QPushButton("🧹 Effacer le journal")
         btn_clear.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_clear.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
-            "border-radius: 8px; padding: 8px 16px; font-weight: 600; font-size: 14px; }"
-            "QPushButton:hover { background-color: #fff7ed; border-color: #fdba74; }"
-        )
+
         btn_clear.clicked.connect(self._on_clear)
 
         btn_copy = QPushButton("📋 Copier")
         btn_copy.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_copy.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
-            "border-radius: 8px; padding: 8px 16px; font-weight: 600; font-size: 14px; }"
-            "QPushButton:hover { background-color: #f8fafc; }"
-        )
+
         btn_copy.clicked.connect(self._on_copy)
 
         btn_close = QPushButton("Fermer")
         btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_close.setStyleSheet(
-            "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
-            "border-radius: 8px; padding: 8px 22px; font-weight: 700; font-size: 14px; }"
-            "QPushButton:hover { background-color: #c2410c; }"
-        )
+        btn_close.setObjectName("PrimaryAction")
         btn_close.clicked.connect(self.accept)
 
         footer.addWidget(btn_clear)
@@ -121,10 +107,8 @@ class SystemLogDialog(QDialog):
                 f"<span style='color:#16a34a;'>✅ Aucune erreur</span> • "
                 f"<span style='color:#64748b;'>📁 {self.log_path}</span>"
             )
-        self.text_view.setStyleSheet(
-            f"QPlainTextEdit {{ background-color: #ffffff; color: {color}; border: none; "
-            f"font-family: 'JetBrains Mono', monospace; font-size: 13px; }}"
-        )
+        self.text_view.setObjectName("LogErr" if has_error else "LogOk")
+        self.text_view.setStyleSheet("QPlainTextEdit { font-family: 'JetBrains Mono', monospace; font-size: 13px; }")
         # Formatage avec numéros de ligne alignés à gauche
         lines = content.splitlines()
         numbered = "\n".join(f"{idx:>3} │ {line}" for idx, line in enumerate(lines, start=1))

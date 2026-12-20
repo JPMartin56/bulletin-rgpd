@@ -42,6 +42,14 @@ def get_palette(theme: str) -> Palette:
     return PALETTES.get(theme, PALETTES[DEFAULT_THEME])
 
 
+_current = {"theme": DEFAULT_THEME, "accent": DEFAULT_ACCENT}
+
+
+def current_palette() -> Palette:
+    """Palette du thème actuellement appliqué (pour les widgets qui dessinent eux-mêmes)."""
+    return get_palette(_current["theme"])
+
+
 def _accent(accent: str) -> str:
     return accent if re.fullmatch(r"#[0-9a-fA-F]{6}", accent or "") else DEFAULT_ACCENT
 
@@ -261,6 +269,7 @@ def build_app_stylesheet(theme: str, accent: str, size: int = 14) -> str:
         out.append(_buttons(p, accent, k))
         out.append(_fields(p, accent, k))
     out.append(f"QFileDialog QListView, QFileDialog QTreeView {{ background-color: {p.card}; color: {p.text}; }}")
+    out.append(dialog_rules(p, accent))
     return "".join(out)
 
 
@@ -310,9 +319,58 @@ def main_window_stylesheet(theme: str, accent: str, size: int, check_url: str) -
     )
 
 
+def dialog_rules(p: Palette, accent: str) -> str:
+    """Règles des fenêtres secondaires (objectName TDlg) : fond, cartes, champs, boutons, étiquettes teintées."""
+    on = on_accent(accent)
+    t = {k: tone(p, c) for k, c in KINDS.items()}
+    t["accent"] = tone(p, accent)
+    S = "QDialog#TDlg"
+    ok_fg = readable(KINDS["success"], p.card)
+    warn_fg = readable(KINDS["warning"], p.card)
+    dan_fg = readable(KINDS["danger"], p.card)
+    r = [
+        f"{S} {{ background-color: {p.bg}; color: {p.text}; }}",
+        f"{S} QLabel {{ color: {p.text}; background: transparent; }}",
+        f"{S} QFrame#TCard, {S} QFrame#AboutCard {{ background-color: {p.card}; border: 1px solid {p.border}; border-radius: 12px; }}",
+        f"{S} QFrame#AuthorsBox {{ background-color: {mix(p.card, accent, 0.1)}; border: none; border-left: 4px solid {accent}; border-radius: 6px; }}",
+        f"{S} QPlainTextEdit, {S} QTextBrowser, {S} QTextEdit {{ background-color: {p.field}; color: {p.text};"
+        f" border: 1px solid {p.border}; border-radius: 8px; padding: 10px; selection-background-color: {accent}; selection-color: {on}; }}",
+        f"{S} QPlainTextEdit#LogOk {{ color: {ok_fg}; border: none; }}",
+        f"{S} QPlainTextEdit#LogErr {{ color: {dan_fg}; border: none; }}",
+        f"QScrollArea#PreviewScroll {{ background-color: {p.border}; border: 1px solid {p.muted}; border-radius: 8px; }}",
+        f"{S} QPushButton {{ background-color: {p.card}; color: {p.text}; border: 1px solid {p.border};"
+        f" border-radius: 8px; padding: 7px 16px; font-weight: 600; }}",
+        f"{S} QPushButton:hover {{ background-color: {p.hover}; border-color: {accent}; }}",
+        f"{S} QPushButton:disabled {{ color: {p.muted}; }}",
+        f"{S} QPushButton#PrimaryAction {{ background-color: {accent}; color: {on}; border: none; font-weight: 800; }}",
+        f"{S} QPushButton#PrimaryAction:hover {{ background-color: {accent_hover(accent)}; color: {on}; }}",
+        f"{S} QPushButton#PillBtn {{ padding: 6px 11px; border-radius: 7px; font-size: 12px; }}",
+        f"{S} QPushButton#ToolBtn {{ padding: 6px 11px; border-radius: 7px; }}",
+        f"{S} QPushButton#ToolBtn:checked {{ background-color: {t['accent'][0]}; color: {t['accent'][2]}; border: 2px solid {accent}; }}",
+        f"{S} QPushButton#InfoBtn {{ background-color: {t['info'][0]}; color: {t['info'][2]}; border: 1px solid {t['info'][1]}; font-weight: 700; }}",
+        f"{S} QPushButton#OkBtn {{ background-color: {t['success'][0]}; color: {t['success'][2]}; border: 1px solid {t['success'][1]}; font-weight: 700; }}",
+        f"{S} QLabel#PillAccent {{ background-color: {t['accent'][0]}; color: {t['accent'][2]}; border: 1px solid {t['accent'][1]}; }}",
+        f"{S} QLabel#TileSub {{ color: {p.muted}; }}",
+        f"QProgressBar#AuditBar {{ background-color: {p.card}; border: 2px solid {t['accent'][1]}; border-radius: 8px;"
+        f" text-align: center; font-weight: 800; color: {p.text}; }}",
+        f"QProgressBar#AuditBar::chunk {{ background-color: {accent}; border-radius: 6px; }}",
+    ]
+    for name, color in (("Muted", p.muted), ("SecWarn", warn_fg), ("SecOk", ok_fg), ("SecDanger", dan_fg)):
+        r.append(f"{S} QLabel#{name} {{ color: {color}; }}")
+    r.append(f"QFrame#TileNeutral {{ background-color: {p.card}; border: 1px solid {p.border}; border-radius: 10px; }}")
+    r.append(f"{S} QLabel#TileValNeutral {{ color: {p.text}; }}")
+    for name, key in (("Warning", "warning"), ("Info", "info"), ("Success", "success"), ("Danger", "danger")):
+        bg, bd, fg = t[key]
+        r.append(f"QFrame#Tile{name} {{ background-color: {bg}; border: 1px solid {bd}; border-radius: 10px; }}")
+        r.append(f"{S} QLabel#TileVal{name} {{ color: {fg}; }}")
+    return "".join(r)
+
+
 def apply_theme(theme: str, accent: str, size: int = 14) -> None:
     """Applique le thème à toute l'application (infobulles, menus, boîtes système) en direct."""
     p, accent = get_palette(theme), _accent(accent)
+    _current["theme"] = theme if theme in PALETTES else DEFAULT_THEME
+    _current["accent"] = accent
     pal = QToolTip.palette()
     pal.setColor(QPalette.ColorRole.ToolTipBase, QColor(p.card))
     pal.setColor(QPalette.ColorRole.ToolTipText, QColor(p.text))

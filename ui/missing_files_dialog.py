@@ -15,6 +15,7 @@ from PyQt6.QtWidgets import (
 
 from config import APP_VERSION
 from ui.icon import build_app_icon
+from ui.theme import KINDS, current_palette, readable, tone
 
 class FlowSchemaWidget(QWidget):
     """Schéma animé : PDF Source -> Moteur RGPD -> PDF Anonymisé."""
@@ -38,6 +39,8 @@ class FlowSchemaWidget(QWidget):
         """Dessine les 3 étapes du pipeline et anime les flux."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
+        pal = current_palette()
+        wbg, wbd, _wfg = tone(pal, KINDS["warning"])
 
         w = self.width()
         h = self.height()
@@ -52,7 +55,7 @@ class FlowSchemaWidget(QWidget):
         # Dessin des flèches de liaison avec impulsion mobile
         for start_x, end_x, blocked in ((x1 + box_w, x2, self.missing_src), (x2 + box_w, x3, self.missing_dst)):
             mid_y = y + box_h // 2
-            line_color = QColor("#fca5a5") if blocked else QColor("#94a3b8")
+            line_color = QColor(tone(pal, KINDS["danger"])[1]) if blocked else QColor(pal.muted)
             p.setPen(QPen(line_color, 3, Qt.PenStyle.DashLine if blocked else Qt.PenStyle.SolidLine))
             p.drawLine(start_x + 6, mid_y, end_x - 8, mid_y)
 
@@ -75,17 +78,17 @@ class FlowSchemaWidget(QWidget):
         for nx, title, status, is_missing in nodes:
             if is_missing:
                 p.setPen(QPen(QColor(224, 90, 43, pulse_alpha), 3))
-                p.setBrush(QColor("#fff7ed"))
+                p.setBrush(QColor(wbg))
             else:
-                p.setPen(QPen(QColor("#cbd5e1"), 2))
-                p.setBrush(QColor("#ffffff"))
+                p.setPen(QPen(QColor(pal.border), 2))
+                p.setBrush(QColor(pal.card))
             p.drawRoundedRect(nx, y, box_w, box_h, 10, 10)
 
-            p.setPen(QColor("#0f172a"))
+            p.setPen(QColor(pal.text))
             p.setFont(QFont("Sans", 10, QFont.Weight.Bold))
             p.drawText(nx + 8, y + 12, box_w - 16, 24, Qt.AlignmentFlag.AlignCenter, title)
 
-            badge_color = QColor("#c2410c") if is_missing else QColor("#15803d")
+            badge_color = QColor(readable(KINDS["warning"], wbg) if is_missing else readable(KINDS["success"], pal.card))
             p.setPen(badge_color)
             p.setFont(QFont("Sans", 9, QFont.Weight.Bold))
             p.drawText(nx + 8, y + 40, box_w - 16, 24, Qt.AlignmentFlag.AlignCenter, status)
@@ -105,7 +108,7 @@ class MissingFilesDialog(QDialog):
         self.setWindowTitle(f"Configuration des fichiers requise ({APP_VERSION})")
         self.setWindowIcon(build_app_icon())
         self.setMinimumWidth(650)
-        self.setStyleSheet("QDialog { background-color: #f1f5f9; color: #0f172a; }")
+        self.setObjectName("TDlg")
         self._build_ui()
 
     def _build_ui(self) -> None:
@@ -115,13 +118,11 @@ class MissingFilesDialog(QDialog):
         root.setSpacing(14)
 
         title = QLabel("⚠️ Action requise avant de lancer l'anonymisation")
-        title.setStyleSheet("font-size: 18px; font-weight: 800; color: #0f172a;")
+        title.setStyleSheet("font-size: 18px; font-weight: 800;")
         root.addWidget(title)
 
         card = QFrame()
-        card.setStyleSheet(
-            "QFrame { background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; }"
-        )
+        card.setObjectName("TCard")
         card_lay = QVBoxLayout(card)
         card_lay.setContentsMargins(16, 14, 16, 14)
         card_lay.setSpacing(10)
@@ -140,7 +141,7 @@ class MissingFilesDialog(QDialog):
 
         lbl_info = QLabel("<br>".join(tips))
         lbl_info.setWordWrap(True)
-        lbl_info.setStyleSheet("font-size: 13px; color: #1e293b; background: transparent; border: none;")
+        lbl_info.setStyleSheet("font-size: 13px; background: transparent; border: none;")
         card_lay.addWidget(lbl_info)
         root.addWidget(card)
 
@@ -148,31 +149,20 @@ class MissingFilesDialog(QDialog):
         if self.missing_src:
             btn_pick = QPushButton("📂 Choisir le PDF source maintenant...")
             btn_pick.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_pick.setStyleSheet(
-                "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
-                "border-radius: 8px; padding: 8px 16px; font-weight: 700; }"
-                "QPushButton:hover { background-color: #c2410c; }"
-            )
+            btn_pick.setObjectName("PrimaryAction")
             btn_pick.clicked.connect(self._pick_and_close)
             footer.addWidget(btn_pick)
 
         if self.need_anonymization:
             btn_s3 = QPushButton("⚡ Aller à l'Étape 3 · Traitement...")
             btn_s3.setCursor(Qt.CursorShape.PointingHandCursor)
-            btn_s3.setStyleSheet(
-                "QPushButton { background-color: #e05a2b; color: #ffffff; border: none;"
-                "border-radius: 8px; padding: 8px 16px; font-weight: 700; }"
-                "QPushButton:hover { background-color: #c2410c; }"
-            )
+            btn_s3.setObjectName("PrimaryAction")
             btn_s3.clicked.connect(self._go_step3_and_close)
             footer.addWidget(btn_s3)
         footer.addStretch()
         btn_close = QPushButton("✓ Compris")
         btn_close.setCursor(Qt.CursorShape.PointingHandCursor)
-        btn_close.setStyleSheet(
-            "QPushButton { background-color: #ffffff; color: #1e293b; border: 1px solid #cbd5e1;"
-            "border-radius: 8px; padding: 8px 18px; font-weight: 600; }"
-        )
+
         btn_close.clicked.connect(self.accept)
         footer.addWidget(btn_close)
         root.addLayout(footer)
