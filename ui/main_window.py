@@ -65,6 +65,7 @@ class StepTabBar(QTabBar):
         self.valid_steps: dict[int, bool] = {}
         self.accent_color: str = "#e05a2b"
         self.theme_name: str = DEFAULT_THEME
+        self.font_px: int = 16  # taille du texte des étapes (suit la taille de police des préférences)
 
     def paintEvent(self, event) -> None:  # type: ignore[override]
         from PyQt6.QtGui import QColor, QFont, QPainterPath, QPen
@@ -85,6 +86,7 @@ class StepTabBar(QTabBar):
                 painter.save()
                 painter.setPen(QColor(get_palette(self.theme_name).muted))
                 f_ar = QFont(self.font())
+                f_ar.setPixelSize(self.font_px)
                 f_ar.setBold(True)
                 painter.setFont(f_ar)
                 painter.drawText(arrow_r, Qt.AlignmentFlag.AlignCenter, "➔")
@@ -107,6 +109,7 @@ class StepTabBar(QTabBar):
             painter.setPen(QPen(bd, 1.5 if is_sel else 1.0))
             painter.drawPath(path)
             f_txt = QFont(self.font())
+            f_txt.setPixelSize(self.font_px)
             f_txt.setBold(is_sel or is_ok)
             painter.setFont(f_txt)
             painter.setPen(fg)
@@ -1006,12 +1009,17 @@ class MainWindow(QMainWindow):
             acc = "#e05a2b"
         border_col = "#16a34a" if is_ok else acc
         pal = get_palette(getattr(self.settings, "ui_theme", DEFAULT_THEME))
+        tab_px = int(getattr(self.settings, "ui_font_size", 15)) + 1
+        if isinstance(tb, StepTabBar):
+            tb.font_px = tab_px
+            tb.updateGeometry()
+            tb.update()
         pane_bg = mix(pal.card, "#16a34a" if is_ok else acc, 0.07 if pal.dark else 0.04)
         self.steps_tabs.setStyleSheet(
             f"QTabWidget::pane {{ border: 3px solid {border_col}; border-top-right-radius: 13px; border-bottom-left-radius: 13px; border-bottom-right-radius: 13px; background: {pane_bg}; top: -2px; }}"
             "QTabWidget::tab-bar { left: 0px; }"
             "QTabBar { background: transparent; }"
-            "QTabBar::tab { font-weight: 700; font-size: 13px; padding: 10px 34px 10px 18px; background: transparent; border: none; }"
+            f"QTabBar::tab {{ font-weight: 700; font-size: {tab_px}px; padding: 10px 34px 10px 18px; background: transparent; border: none; }}"
             f"QFrame#WhiteCard, QFrame#SectionCard {{ background-color: {pal.card}; border: 1.5px solid {pal.border}; border-radius: 12px; }}"
         )
 

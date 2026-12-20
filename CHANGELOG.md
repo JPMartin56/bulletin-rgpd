@@ -2,6 +2,9 @@
 
 ## [Non publié]
 
+### Titres des étapes plus lisibles
+- Les titres des onglets d'étape passent de 13 px à la taille de police des préférences + 1 px (16 px par défaut) et suivent ce réglage.
+
 ### Thèmes : fenêtres secondaires
 - Aide, À propos, journal, visionneuses d'audit, éditeur de zones, bilan séparé, progression et boîte « fichiers manquants » suivent le thème et l'accent (fond, cartes, champs, boutons, étiquettes, schéma animé). Le HTML du guide rapide adapte ses couleurs au thème.
 - Suppression de deux définitions de `HelpDialog` en double (code mort) dans `ui/dialogs.py`.
